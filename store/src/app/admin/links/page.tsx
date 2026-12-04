@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { SITE_URL } from "@/lib/site";
 
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://elanorajewelry.com";
+const BASE_URL = SITE_URL;
 
 const PRESETS = [
   {
