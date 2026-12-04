@@ -2,8 +2,11 @@ import CategoryCollection from "@/components/shop/CategoryCollection";
 import { catalog } from "@/data/catalog";
 
 export const metadata = {
-  title: "Necklaces",
-  description: "Shop Wells Diamonds necklaces. Lab-grown diamonds and gemstones, made to order.",
+  title: "Lab-Grown Diamond Necklaces & Pendants",
+  description:
+    "Shop lab-grown diamond necklaces and pendants: angel wing, pink diamond, solitaire, teardrop and perfume bottle designs in 14K gold and sterling silver. Made to order.",
+  alternates: { canonical: "/necklaces" },
+  openGraph: { title: "Lab-Grown Diamond Necklaces & Pendants | Wells Diamonds", description: "Shop lab-grown diamond necklaces and pendants: angel wing, pink diamond, solitaire, teardrop and perfume bottle designs in 14K gold and sterling silver. Made to order.", url: "/necklaces" },
 };
 
 // First screen (user, 2026-11-11): a classic staple, a piece with a distinctive design, an easier price

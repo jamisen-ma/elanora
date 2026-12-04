@@ -7,8 +7,11 @@ import { SERIES } from "@/data/series";
 // Discover, Graff-style. One full-width tile per row on phones, two per row from md up.
 
 export const metadata = {
-  title: "The Collections",
-  description: "Wells Diamonds themed collections: Wings of Light, Le Parfum, Cocktail Hour and Snowfall.",
+  title: "Jewelry Collections",
+  description:
+    "Wells Diamonds collections: Wings of Light angel wing pieces, Le Parfum perfume bottle pendants, Cocktail Hour and Snowfall. Lab-grown diamonds, made to order.",
+  alternates: { canonical: "/series" },
+  openGraph: { title: "Jewelry Collections | Wells Diamonds", description: "Wells Diamonds collections: Wings of Light angel wing pieces, Le Parfum perfume bottle pendants, Cocktail Hour and Snowfall. Lab-grown diamonds, made to order.", url: "/series" },
 };
 
 export default function SeriesPage() {

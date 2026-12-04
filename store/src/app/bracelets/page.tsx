@@ -2,8 +2,11 @@ import CategoryCollection from "@/components/shop/CategoryCollection";
 import { catalog } from "@/data/catalog";
 
 export const metadata = {
-  title: "Bracelets",
-  description: "Shop Wells Diamonds bracelets. Lab-grown diamonds and gemstones, made to order.",
+  title: "Lab-Grown Diamond Tennis Bracelets",
+  description:
+    "Shop lab-grown diamond tennis bracelets in round and emerald cut, plus angel wing and heart bracelets, in 14K and 18K gold. Made to order in your length.",
+  alternates: { canonical: "/bracelets" },
+  openGraph: { title: "Lab-Grown Diamond Tennis Bracelets | Wells Diamonds", description: "Shop lab-grown diamond tennis bracelets in round and emerald cut, plus angel wing and heart bracelets, in 14K and 18K gold. Made to order in your length.", url: "/bracelets" },
 };
 
 // First screen (user, 2026-11-11): a classic staple, a piece with a distinctive design, an easier price

@@ -5,8 +5,11 @@ import CustomRequest from "@/components/custom/CustomRequest";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Custom Jewelry",
-  description: "Any diamond color, size, metal or style — share a photo or describe a feeling, and we’ll make it real together. Made to order.",
+  title: "Custom Diamond Jewelry",
+  description:
+    "Custom lab-grown diamond jewelry: any diamond color, size, metal or style. Share a photo or describe your idea and we make it to order.",
+  alternates: { canonical: "/custom" },
+  openGraph: { title: "Custom Diamond Jewelry | Wells Diamonds", description: "Custom lab-grown diamond jewelry: any diamond color, size, metal or style. Share a photo or describe your idea and we make it to order.", url: "/custom" },
 };
 
 const serif = Cormorant_Garamond({ subsets: ["latin"], weight: ["400"] });

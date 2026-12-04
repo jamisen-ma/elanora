@@ -5,7 +5,9 @@ import ProductCard from "@/components/ProductCard";
 export const metadata: Metadata = {
   title: "New Arrivals",
   description:
-    "Discover the latest additions to the Wells Diamonds jewelry collection.",
+    "The newest lab-grown diamond necklaces, rings, earrings and bracelets from Wells Diamonds, made to order.",
+  alternates: { canonical: "/new-arrivals" },
+  openGraph: { title: "New Arrivals | Wells Diamonds", description: "The newest lab-grown diamond necklaces, rings, earrings and bracelets from Wells Diamonds, made to order.", url: "/new-arrivals" },
 };
 
 export default function NewArrivalsPage() {

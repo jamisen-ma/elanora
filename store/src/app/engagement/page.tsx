@@ -7,8 +7,11 @@ import DesignSteps from "@/components/shop/DesignSteps";
 // product records the category pages use.
 
 export const metadata = {
-  title: "Engagement & Bridal",
-  description: "Wells Diamonds engagement and bridal rings. Lab-grown diamonds, made to order.",
+  title: "Lab-Grown Diamond Engagement Rings",
+  description:
+    "Lab-grown diamond engagement rings and bridal jewelry: solitaire, halo, pavé and three-stone settings in 14K gold and platinum. Design your own ring, made to order.",
+  alternates: { canonical: "/engagement" },
+  openGraph: { title: "Lab-Grown Diamond Engagement Rings | Wells Diamonds", description: "Lab-grown diamond engagement rings and bridal jewelry: solitaire, halo, pavé and three-stone settings in 14K gold and platinum. Design your own ring, made to order.", url: "/engagement" },
 };
 
 export default function EngagementPage() {

@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getAllProducts, getProductBySlug, getCollectionBySlug, formatPrice } from "@/data/products";
@@ -64,7 +65,7 @@ export default async function ProductPage({
     name: product.name,
     description: product.description,
     image: product.images.map(
-      (img) => `https://elanora-beta.vercel.app${img}`
+      (img) => `${SITE_URL}${img}`
     ),
     brand: { "@type": "Brand", name: "Wells Diamonds" },
     offers: {
@@ -72,11 +73,11 @@ export default async function ProductPage({
       price: (product.price / 100).toFixed(2),
       priceCurrency: "USD",
       availability: "https://schema.org/PreOrder",
-      url: `https://elanora-beta.vercel.app/product/${product.slug}`,
+      url: `${SITE_URL}/product/${product.slug}`,
     },
   };
 
-  const shareUrl = `https://elanora-beta.vercel.app/product/${product.slug}`;
+  const shareUrl = `${SITE_URL}/product/${product.slug}`;
   const shareText = `Check out ${product.name} by Wells Diamonds — ${formatPrice(product.price)}`;
 
   return (
@@ -188,7 +189,7 @@ export default async function ProductPage({
                 </svg>
               </a>
               <a
-                href={`https://pinterest.com/pin/create/button/?url=${encodeURIComponent(shareUrl)}&media=${encodeURIComponent(`https://elanora-beta.vercel.app${product.images[0]}`)}&description=${encodeURIComponent(shareText)}`}
+                href={`https://pinterest.com/pin/create/button/?url=${encodeURIComponent(shareUrl)}&media=${encodeURIComponent(`${SITE_URL}${product.images[0]}`)}&description=${encodeURIComponent(shareText)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="w-8 h-8 flex items-center justify-center rounded-full bg-cream text-warm-gray hover:bg-gold hover:text-white transition-colors"

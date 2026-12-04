@@ -9,6 +9,7 @@ import { MetalProvider } from "@/components/shop/MetalContext";
 import { PAGE_BG } from "@/components/shop/ProductFrame";
 import { productSerif } from "@/lib/fonts";
 import { settingForSlug } from "@/data/ringDesign";
+import { productDescription, productImage, productJsonLd } from "@/lib/productSeo";
 import { CUSTOM_POLICY, CUSTOM_TERMS, SALE_POLICY } from "@/data/customOrderPolicy";
 
 // Product page: gallery left, name / price / stone / metal / size / ADD TO BAG right,
@@ -30,7 +31,27 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const item = getCatalogItem(slug);
-  return { title: item ? item.name : "Piece Not Found" };
+  if (!item) return { title: "Piece Not Found" };
+  const description = productDescription(item);
+  const image = productImage(item);
+  const path = productHref(item);
+  return {
+    title: item.name,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      title: `${item.name} | Wells Diamonds`,
+      description,
+      url: path,
+      images: image ? [{ url: image, alt: item.name }] : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${item.name} | Wells Diamonds`,
+      description,
+      images: image ? [image] : undefined,
+    },
+  };
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -91,6 +112,10 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
   return (
     <div className={`${PAGE_BG} text-[#1d1d1f]`}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd(item, categoryHref[item.type] ?? "/shop")) }}
+      />
       <MetalProvider initial={item.defaultMetal ?? item.metals[0] ?? ""} options={item.metals}>
       <div className="grid grid-cols-1 gap-10 px-5 pb-28 pt-5 sm:px-8 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] lg:gap-16 lg:px-0 lg:pb-24 lg:pt-5 lg:pl-4">
         {/* Gallery: two panels side by side on desktop, one on mobile */}

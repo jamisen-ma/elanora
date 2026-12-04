@@ -5,9 +5,11 @@ import { catalog } from "@/data/catalog";
 // yellow), reached from the homepage theme window. Filter by jewelry type and stone color.
 
 export const metadata = {
-  title: "Wings of Light",
+  title: "Angel Wing Diamond Necklaces & Jewelry",
   description:
-    "The Wells Diamonds Angel Wing collection: pavé diamond wings finished with a pear-shaped color drop in pink, blue or yellow.",
+    "The Wells Diamonds angel wing collection: pavé lab-grown diamond wings with a pink, yellow or blue pear-shaped diamond drop. Necklaces, bracelets and earrings in 14K gold.",
+  alternates: { canonical: "/wings-of-light" },
+  openGraph: { title: "Angel Wing Diamond Necklaces & Jewelry | Wells Diamonds", description: "The Wells Diamonds angel wing collection: pavé lab-grown diamond wings with a pink, yellow or blue pear-shaped diamond drop. Necklaces, bracelets and earrings in 14K gold.", url: "/wings-of-light" },
 };
 
 const COLORS = ["Pink", "Blue", "Yellow"];
