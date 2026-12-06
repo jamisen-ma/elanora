@@ -104,6 +104,8 @@ export interface CatalogItem {
   salePercentOff?: number;
   /** limited-time discount for particular carat weights, e.g. { "5 ctw": 15 } (see data/promo.ts) */
   caratSalePercentOff?: Record<string, number>;
+  /** fixed dollars off every price of the piece instead of a percentage, so the sale price lands on an exact figure (see data/promo.ts) */
+  saleUsdOff?: number;
   /** what one unit of the price buys, shown beside the price and in the bag, e.g. "single earring" */
   priceUnit?: string;
   hideInShop?: boolean; // left off the shop / category listings; the product page stays reachable via its Shape selector
@@ -205,8 +207,8 @@ const NECKLACE_LENGTHS = ["16 in", "18 in", "20 in"]; // [Chain lengths offered 
 
 // Solitaire diamond rings (oval, round, emerald-cut, pear): 14K or 18K gold, lab-grown centre
 // diamond from 1 ct. 1 ct is $999 in 14K and $1,199 in 18K (18K raised $100 on 2026-11-07; both
-// raised $200 on 2026-11-27); every further 0.5 ct adds $100. 25% off during the limited-time sale
-// instead of the sitewide 10% (user, 2026-11-27).
+// raised $200 on 2026-11-27); every further 0.5 ct adds $100. On sale at a fixed $200 off (was 25%
+// until 2026-12-06), see SOLITAIRE_RING_SALE_USD_OFF.
 const SOLITAIRE_RING_METALS = [
   "14k White Gold", "14k Yellow Gold", "14k Rose Gold",
   "18k White Gold", "18k Yellow Gold", "18k Rose Gold",
@@ -215,6 +217,8 @@ const solitaireRingCaratPrices = (base: number) => Object.fromEntries(CARATS.map
 const SOLITAIRE_RING_PRICES: Record<string, Record<string, number>> = Object.fromEntries(
   SOLITAIRE_RING_METALS.map((m) => [m, solitaireRingCaratPrices(m.startsWith("18k") ? 1199 : 999)]),
 );
+// Solitaire rings sell at a fixed $200 off instead of a percentage, so 14K 1 ct is exactly $799 (user, 2026-12-06).
+const SOLITAIRE_RING_SALE_USD_OFF = 200;
 // Same recoloured images for 14K and 18K of each gold colour; white gold uses the default images.
 const solitaireRingMetalImages = (slug: string): Record<string, GalleryImage[]> => {
   const set = ringMetalImages(slug);
@@ -269,13 +273,14 @@ const with18k = (set: Record<string, GalleryImage[]>): Record<string, GalleryIma
   "18k Rose Gold": set["14k Rose Gold"],
 });
 
-// Three-stone diamond rings: 14K or 18K gold, lab-grown centre diamond from 1 ct. 1 ct is $1,299 in
-// 14K and $1,499 in 18K (raised $200 on 2026-11-27, was 1,099 / 1,299); every further 0.5 ct of centre
-// stone adds $100. (Was the pavé price + $200; kept as its own table when the pavé rings were raised on
-// 2026-11-27.) 25% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27).
+// Three-stone / side-stone diamond rings: 14K or 18K gold, lab-grown centre diamond from 1 ct. 1 ct is
+// $1,279 in 14K and $1,479 in 18K (was 1,299 / 1,499 from 2026-11-27, lowered $20 on 2026-12-06); every
+// further 0.5 ct of centre stone adds $100. On sale at a fixed $380 off instead of a percentage, so
+// 14K 1 ct sells at exactly $899 (user, 2026-12-06); see THREE_STONE_RING_SALE_USD_OFF.
 const THREE_STONE_RING_PRICES: Record<string, Record<string, number>> = Object.fromEntries(
-  SOLITAIRE_RING_METALS.map((m) => [m, solitaireRingCaratPrices(m.startsWith("18k") ? 1499 : 1299)]),
+  SOLITAIRE_RING_METALS.map((m) => [m, solitaireRingCaratPrices(m.startsWith("18k") ? 1479 : 1279)]),
 );
+const THREE_STONE_RING_SALE_USD_OFF = 380; // $1,279 → $899 (user, 2026-12-06)
 const threeStoneRingDetails = (shape: string, sides: string) => [
   "Made in your choice of 14K or 18K gold",
   `One lab-grown center diamond, ${shape.toLowerCase()} shape, from 1 ct`,
@@ -431,16 +436,18 @@ const studPrices = (base14: number, base18: number): Record<string, Record<strin
 // 0.5 ct each is $1,199 in 14K and $1,399 in 18K; 1.0 ct each $1,299 / $1,499 (bases 1099 / 1299).
 const HALO_STUD_PRICES = studPrices(1099, 1299);
 // Solitaire studs (096 pear, 097 oval, 098 round) come in white and yellow gold only, from 1.0 ct
-// each (no 0.5 ct option). 1.0 ct each is $1,199 in 14K and $1,399 in 18K (raised $200 on 2026-11-27,
-// was 999 / 1,199; raised $100 the day before), then $200 per further 0.5 ct each.
+// each (no 0.5 ct option). 1.0 ct each is $1,099 in 14K and $1,299 in 18K (was 1,199 / 1,399 from
+// 2026-11-27, lowered $100 on 2026-12-06), then $200 per further 0.5 ct each. On sale at a fixed
+// $300 off instead of a percentage, so 14K 1.0 ct sells at exactly $799 (user, 2026-12-06).
 const SOLITAIRE_STUD_METALS = HALO_STUD_METALS.filter((m) => !m.includes("Rose"));
 const SOLITAIRE_STUD_CARATS = HALO_STUD_CARATS.slice(1);
 const SOLITAIRE_STUD_PRICES = Object.fromEntries(
   SOLITAIRE_STUD_METALS.map((m) => [
     m,
-    Object.fromEntries(SOLITAIRE_STUD_CARATS.map((c) => [c, studPrices(999, 1199)[m][c]])),
+    Object.fromEntries(SOLITAIRE_STUD_CARATS.map((c) => [c, studPrices(899, 1099)[m][c]])),
   ]),
 );
+const SOLITAIRE_STUD_SALE_USD_OFF = 300; // $1,099 → $799 (user, 2026-12-06)
 // Oval diamond drop huggie earrings (099): white and yellow gold, from 1.0 ct each. 1.0 ct each is
 // $1,199 in 14K and $1,399 in 18K, then $200 per further 0.5 ct each (user, 2026-12-01).
 const HUGGIE_DROP_PRICES = Object.fromEntries(
@@ -519,7 +526,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 01
     slug: "oval-three-stone-diamond-ring",
     name: "Oval Three-Stone Diamond Ring",
-    price: THREE_STONE_RING_PRICES["14k White Gold"]["1ct"], // lowest option (14K, 1 ct) — shown as "From $1,299"
+    price: THREE_STONE_RING_PRICES["14k White Gold"]["1ct"], // lowest option (14K, 1 ct) — shown as "From $1,279"
     type: "Rings",
     ringStyle: "Three-Stone & Side Stones",
     band: "Plain Band",
@@ -532,7 +539,7 @@ export const catalog: CatalogItem[] = [
     sizes: RING_SIZES,
     carats: CARATS,
     metalCaratPrices: THREE_STONE_RING_PRICES,
-    salePercentOff: 25, // 25% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27)
+    saleUsdOff: THREE_STONE_RING_SALE_USD_OFF, // a fixed $380 off, so 14K 1 ct sells at exactly $899 (user, 2026-12-06)
     images: [
       { src: "/images/catalog/oval-three-stone-diamond-ring/01-sku-v7.webp", kind: "sku" },
       { src: "/images/catalog/oval-three-stone-diamond-ring/02-three-quarter-v3.webp", kind: "detail" },
@@ -602,7 +609,7 @@ export const catalog: CatalogItem[] = [
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
-    salePercentOff: 25, // 25% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27)
+    saleUsdOff: SOLITAIRE_RING_SALE_USD_OFF, // fixed $200 off, so 14K 1 ct is exactly $799 (user, 2026-12-06)
     defaultMetal: "14k White Gold",
     sizes: RING_SIZES,
     carats: CARATS,
@@ -663,7 +670,7 @@ export const catalog: CatalogItem[] = [
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
-    salePercentOff: 25, // 25% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27)
+    saleUsdOff: SOLITAIRE_RING_SALE_USD_OFF, // fixed $200 off, so 14K 1 ct is exactly $799 (user, 2026-12-06)
     defaultMetal: "14k White Gold",
     sizes: RING_SIZES,
     carats: CARATS,
@@ -789,7 +796,7 @@ export const catalog: CatalogItem[] = [
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
-    salePercentOff: 25, // 25% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27)
+    saleUsdOff: SOLITAIRE_RING_SALE_USD_OFF, // fixed $200 off, so 14K 1 ct is exactly $799 (user, 2026-12-06)
     defaultMetal: "14k White Gold",
     sizes: RING_SIZES,
     carats: CARATS,
@@ -906,7 +913,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 14
     slug: "pear-three-stone-diamond-ring",
     name: "Pear Three-Stone Diamond Ring",
-    price: THREE_STONE_RING_PRICES["14k White Gold"]["1ct"], // lowest option (14K, 1 ct) — shown as "From $1,299"
+    price: THREE_STONE_RING_PRICES["14k White Gold"]["1ct"], // lowest option (14K, 1 ct) — shown as "From $1,279"
     type: "Rings",
     ringStyle: "Three-Stone & Side Stones",
     band: "Plain Band",
@@ -919,7 +926,7 @@ export const catalog: CatalogItem[] = [
     sizes: RING_SIZES,
     carats: CARATS,
     metalCaratPrices: THREE_STONE_RING_PRICES,
-    salePercentOff: 25, // 25% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27)
+    saleUsdOff: THREE_STONE_RING_SALE_USD_OFF, // a fixed $380 off, so 14K 1 ct sells at exactly $899 (user, 2026-12-06)
     images: [
       { src: "/images/catalog/pear-three-stone-diamond-ring/01-sku-v2.webp", kind: "sku" },
       { src: "/images/catalog/pear-three-stone-diamond-ring/02-three-quarter.webp", kind: "detail" },
@@ -978,7 +985,7 @@ export const catalog: CatalogItem[] = [
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
-    salePercentOff: 25, // 25% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27)
+    saleUsdOff: SOLITAIRE_RING_SALE_USD_OFF, // fixed $200 off, so 14K 1 ct is exactly $799 (user, 2026-12-06)
     defaultMetal: "14k White Gold",
     sizes: RING_SIZES,
     carats: CARATS,
@@ -1687,7 +1694,7 @@ export const catalog: CatalogItem[] = [
     metals: SOLITAIRE_STUD_METALS,
     carats: SOLITAIRE_STUD_CARATS,
     metalCaratPrices: SOLITAIRE_STUD_PRICES,
-    salePercentOff: 30, // 30% off (user, 2026-11-27); shared by the oval and round solitaire studs
+    saleUsdOff: SOLITAIRE_STUD_SALE_USD_OFF, // fixed $300 off, so 14K 1.0 ct is exactly $799; shared by the pear, oval and round solitaire studs (user, 2026-12-06)
     images: [
       { src: "/images/catalog/pear-solitaire-diamond-stud-earrings/01-main.webp", kind: "sku" },
       { src: "/images/catalog/pear-solitaire-diamond-stud-earrings/01-main-page.webp", kind: "detail" },
@@ -1727,7 +1734,7 @@ export const catalog: CatalogItem[] = [
     metals: SOLITAIRE_STUD_METALS,
     carats: SOLITAIRE_STUD_CARATS,
     metalCaratPrices: SOLITAIRE_STUD_PRICES,
-    salePercentOff: 30,
+    saleUsdOff: SOLITAIRE_STUD_SALE_USD_OFF, // fixed $300 off, so 14K 1.0 ct is exactly $799; shared by the pear, oval and round solitaire studs (user, 2026-12-06)
     images: [
       { src: "/images/catalog/oval-solitaire-diamond-stud-earrings/01-main.webp", kind: "sku" },
       { src: "/images/catalog/oval-solitaire-diamond-stud-earrings/01-main-page.webp", kind: "detail" },
@@ -1754,7 +1761,7 @@ export const catalog: CatalogItem[] = [
   },
   {
     // PRODUCT 98 — round version of the pear solitaire studs (user, 2026-11-26): a single
-    // round diamond in four claws, no halo. Same metals, carats, prices and 25% off as the pear.
+    // round diamond in four claws, no halo. Same metals, carats, prices and sale as the pear.
     slug: "round-solitaire-diamond-stud-earrings",
     name: "Round Solitaire Diamond Stud Earrings",
     type: "Earrings",
@@ -1767,7 +1774,7 @@ export const catalog: CatalogItem[] = [
     metals: SOLITAIRE_STUD_METALS,
     carats: SOLITAIRE_STUD_CARATS,
     metalCaratPrices: SOLITAIRE_STUD_PRICES,
-    salePercentOff: 30,
+    saleUsdOff: SOLITAIRE_STUD_SALE_USD_OFF, // fixed $300 off, so 14K 1.0 ct is exactly $799; shared by the pear, oval and round solitaire studs (user, 2026-12-06)
     images: [
       { src: "/images/catalog/round-solitaire-diamond-stud-earrings/01-main.webp", kind: "sku" },
       { src: "/images/catalog/round-solitaire-diamond-stud-earrings/01-main-page.webp", kind: "detail" },
@@ -2138,7 +2145,7 @@ export const catalog: CatalogItem[] = [
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
-    salePercentOff: 25, // 25% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27)
+    saleUsdOff: SOLITAIRE_RING_SALE_USD_OFF, // fixed $200 off, so 14K 1 ct is exactly $799 (user, 2026-12-06)
     defaultMetal: "14k White Gold",
     sizes: RING_SIZES,
     carats: CARATS,
@@ -2169,7 +2176,7 @@ export const catalog: CatalogItem[] = [
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
-    salePercentOff: 25, // 25% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27)
+    saleUsdOff: SOLITAIRE_RING_SALE_USD_OFF, // fixed $200 off, so 14K 1 ct is exactly $799 (user, 2026-12-06)
     defaultMetal: "14k White Gold",
     sizes: RING_SIZES,
     carats: CARATS,
@@ -2200,7 +2207,7 @@ export const catalog: CatalogItem[] = [
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
-    salePercentOff: 25, // 25% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27)
+    saleUsdOff: SOLITAIRE_RING_SALE_USD_OFF, // fixed $200 off, so 14K 1 ct is exactly $799 (user, 2026-12-06)
     defaultMetal: "14k White Gold",
     sizes: RING_SIZES,
     carats: CARATS,
@@ -2231,7 +2238,7 @@ export const catalog: CatalogItem[] = [
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
-    salePercentOff: 25, // 25% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27)
+    saleUsdOff: SOLITAIRE_RING_SALE_USD_OFF, // fixed $200 off, so 14K 1 ct is exactly $799 (user, 2026-12-06)
     defaultMetal: "14k White Gold",
     sizes: RING_SIZES,
     carats: CARATS,
@@ -2262,7 +2269,7 @@ export const catalog: CatalogItem[] = [
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
-    salePercentOff: 25, // 25% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27)
+    saleUsdOff: SOLITAIRE_RING_SALE_USD_OFF, // fixed $200 off, so 14K 1 ct is exactly $799 (user, 2026-12-06)
     defaultMetal: "14k White Gold",
     sizes: RING_SIZES,
     carats: CARATS,
@@ -2293,7 +2300,7 @@ export const catalog: CatalogItem[] = [
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
-    salePercentOff: 25, // 25% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27)
+    saleUsdOff: SOLITAIRE_RING_SALE_USD_OFF, // fixed $200 off, so 14K 1 ct is exactly $799 (user, 2026-12-06)
     defaultMetal: "14k White Gold",
     sizes: RING_SIZES,
     carats: CARATS,
@@ -2998,7 +3005,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 77 — round centre diamond in six claws, a round side diamond and a tiny-diamond cluster on each shoulder, plain band; 14k or 18k white gold
     slug: "cluster-accent-round-diamond-ring",
     name: "Round Diamond Ring with Cluster Accents",
-    price: THREE_STONE_RING_PRICES["14k White Gold"]["1ct"], // priced like the three-stone rings — shown as "From $1,299"
+    price: THREE_STONE_RING_PRICES["14k White Gold"]["1ct"], // priced like the three-stone rings — shown as "From $1,279"
     type: "Rings",
     ringStyle: "Three-Stone & Side Stones",
     band: "Plain Band",
@@ -3009,7 +3016,7 @@ export const catalog: CatalogItem[] = [
     // the colour shown in the reference video, in both golds the three-stone pricing covers
     metals: ["14k White Gold", "18k White Gold"],
     metalCaratPrices: THREE_STONE_RING_PRICES,
-    salePercentOff: 25, // 25% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27)
+    saleUsdOff: THREE_STONE_RING_SALE_USD_OFF, // a fixed $380 off, so 14K 1 ct sells at exactly $899 (user, 2026-12-06)
     defaultMetal: "14k White Gold",
     sizes: RING_SIZES,
     carats: CARATS,

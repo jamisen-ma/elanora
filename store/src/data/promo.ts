@@ -12,30 +12,37 @@ export const LAUNCH_SALE = {
   banner: "Christmas Sale — up to 30% off sitewide",
 } as const;
 
-type SaleTerms = { salePercentOff?: number; caratSalePercentOff?: Record<string, number> };
+type SaleTerms = { salePercentOff?: number; caratSalePercentOff?: Record<string, number>; saleUsdOff?: number };
 
-/** The discount on a piece (for the chosen carat, when it has one): the carat's own discount,
- *  the piece's own discount, or the sitewide 10%. */
-export function percentOffFor(item?: SaleTerms | null, carat?: string): number {
+/** A piece's discount: a percentage off, or a fixed number of dollars off every one of its prices
+ *  (used where the sale price must land on an exact figure, e.g. $1,279 → $899). */
+export type Discount = number | { usdOff: number };
+
+/** The discount on a piece (for the chosen carat, when it has one): its fixed dollars off, else
+ *  the carat's own percentage, the piece's own percentage, or the sitewide 10%. */
+export function percentOffFor(item?: SaleTerms | null, carat?: string): Discount {
+  if (item?.saleUsdOff) return { usdOff: item.saleUsdOff };
   return (carat && item?.caratSalePercentOff?.[carat]) || item?.salePercentOff || LAUNCH_SALE.percentOff;
 }
 
 /** The discount on a bag line, from its line id ("<slug>|<initial>|<metal>|<carat>|<size>",
  *  "<slug>|chain|…", "<slug>|<piece>", or an older product id). */
-export function percentOffForLine(lineId: string): number {
+export function percentOffForLine(lineId: string): Discount {
   const parts = lineId.split("|");
   return percentOffFor(getCatalogItem(parts[0]), parts.length === 5 ? parts[3] : undefined);
 }
 
 /** Sale price in whole dollars for an original price in dollars. */
-export function salePrice(usd: number, percentOff: number = LAUNCH_SALE.percentOff): number {
-  return Math.floor((usd * (100 - percentOff)) / 100);
+export function salePrice(usd: number, discount: Discount = LAUNCH_SALE.percentOff): number {
+  if (typeof discount !== "number") return Math.max(usd - discount.usdOff, 0);
+  return Math.floor((usd * (100 - discount)) / 100);
 }
 
 /** Sale price in cents for an original price in cents (bag lines and Stripe). Whole-dollar
  *  prices stay whole dollars; older cent-priced pieces get exactly the discount, rounded. */
-export function salePriceCents(cents: number, percentOff: number = LAUNCH_SALE.percentOff): number {
+export function salePriceCents(cents: number, discount: Discount = LAUNCH_SALE.percentOff): number {
+  if (typeof discount !== "number") return Math.max(cents - discount.usdOff * 100, 0);
   return cents % 100 === 0
-    ? salePrice(cents / 100, percentOff) * 100
-    : Math.round((cents * (100 - percentOff)) / 100);
+    ? salePrice(cents / 100, discount) * 100
+    : Math.round((cents * (100 - discount)) / 100);
 }

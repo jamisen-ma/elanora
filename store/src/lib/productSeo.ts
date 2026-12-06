@@ -74,8 +74,10 @@ export function productPriceRange(item: CatalogItem): { low: number; high: numbe
   if (!prices.length) return null;
   const low = Math.min(...prices);
   const highBase = Math.max(...prices);
-  // Size surcharges are discounted with the rest of the price.
-  const high = maxSurcharge ? highBase + salePrice(maxSurcharge, percentOffFor(item)) : highBase;
+  // Size surcharges are discounted with the rest of the price (a fixed-dollar discount was already
+  // taken off the base price, so the surcharge is added as is).
+  const discount = percentOffFor(item);
+  const high = maxSurcharge ? highBase + (typeof discount === "number" ? salePrice(maxSurcharge, discount) : maxSurcharge) : highBase;
   return { low, high };
 }
 

@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useCart } from "@/context/CartContext";
 import { CARAT_LEAD_TIME, formatUSD, optionPrice, type CatalogItem } from "@/data/catalog";
-import { percentOffFor, salePrice } from "@/data/promo";
+import { percentOffFor, salePrice, type Discount } from "@/data/promo";
 import { useMetal } from "./MetalContext";
 import ShapeSelector, { type ShapeOption } from "./ShapeSelector";
 import Link from "next/link";
@@ -32,7 +32,7 @@ const swatchFor = (name: string) => {
 
 export default function ProductPurchase({ item, shapes = [] }: { item: CatalogItem; shapes?: ShapeOption[] }) {
   // Option, summary and button prices show the sale price (the catalogue keeps the original).
-  const offer = (usd: number, percentOff: number) => salePrice(usd, percentOff);
+  const offer = (usd: number, percentOff: Discount) => salePrice(usd, percentOff);
   const formatSale = (item: CatalogItem, usd: number, carat?: string) => formatUSD(offer(usd, percentOffFor(item, carat)));
   const { addItem } = useCart();
   const { metal, setMetal, size, setSize, carat: chosenCarat, setCarat } = useMetal();
