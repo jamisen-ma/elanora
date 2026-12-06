@@ -140,21 +140,21 @@ const BRACELET_LENGTHS = ["6 in", "6.5 in", "7 in", "7.5 in"]; // [Lengths offer
 const TENNIS_LENGTHS = Array.from({ length: 9 }, (_, i) => `${5.5 + 0.25 * i} in`);
 // Diamond tennis bracelets: priced by Average Carat Weight (ctw). Prices below are 14K for the
 // 5.5 / 5.75 in bracelet; longer lengths add $50 per half inch (tennisLengthSurcharge). 18K adds $200.
-// During the limited-time sale, 5 ctw and up are 15% off (the rest 10%). Repriced 2026-11-13 (then all lowered $100
-// the same day): 5 ct = 4 ct + $200, 7 = 5 + $300, 9 = 7 + $400, 10 = 9 + $200, 12 = 10 + $500, 15 = 12 + $300.
+// During the limited-time sale every tennis bracelet is 30% off at every carat weight (user, 2026-11-27). Repriced 2026-11-13 (then all lowered $100
+// the same day; every weight raised $300 on 2026-11-27): 5 ct = 4 ct + $200, 7 = 5 + $300, 9 = 7 + $400, 10 = 9 + $200, 12 = 10 + $500, 15 = 12 + $300.
 // Supplier reference weights (not shown on the site, not guaranteed): 2.08, 3.06, 4.36, 5.59, 7.33,
 // 8.99, 9.69, 12.09 and 15.36 ctw.
 const ROUND_TENNIS_SIZES: [string, number][] = [
   // [average carat weight, 14K price at 5.5 / 5.75 in]
-  ["2 ctw", 1399],
-  ["3 ctw", 1499],
-  ["4 ctw", 1599],
-  ["5 ctw", 1799],
-  ["7 ctw", 2099],
-  ["9 ctw", 2499],
-  ["10 ctw", 2699],
-  ["12 ctw", 3199],
-  ["15 ctw", 3499],
+  ["2 ctw", 1699],
+  ["3 ctw", 1799],
+  ["4 ctw", 1899],
+  ["5 ctw", 2099],
+  ["7 ctw", 2399],
+  ["9 ctw", 2799],
+  ["10 ctw", 2999],
+  ["12 ctw", 3499],
+  ["15 ctw", 3799],
 ];
 const ROUND_TENNIS_CARATS = ROUND_TENNIS_SIZES.map(([c]) => c);
 const ROUND_TENNIS_PRICES: Record<string, Record<string, number>> = Object.fromEntries(
@@ -170,7 +170,7 @@ const ROUND_TENNIS_LENGTH_SURCHARGES = Object.fromEntries(
 // Every diamond tennis bracelet (round, pear, heart, round and emerald-cut) uses the Round Diamond
 // Tennis Bracelet's metals, diamond sizes, lengths and prices (user, 2026-11-08).
 const TENNIS_OPTIONS = {
-  price: ROUND_TENNIS_PRICES["14k White Gold"]["2 ctw"], // shown as "From $1,399"
+  price: ROUND_TENNIS_PRICES["14k White Gold"]["2 ctw"], // shown as "From $1,699"
   metals: ["14k White Gold", "14k Yellow Gold", "14k Rose Gold", "18k White Gold", "18k Yellow Gold", "18k Rose Gold"],
   defaultMetal: "14k White Gold",
   sizes: TENNIS_LENGTHS,
@@ -180,8 +180,8 @@ const TENNIS_OPTIONS = {
   optionsNote: "Carat weight is approximate and may vary slightly by bracelet length.",
   metalCaratPrices: ROUND_TENNIS_PRICES,
   caratSizeSurcharges: ROUND_TENNIS_LENGTH_SURCHARGES,
-  // 15% off from 5 ctw during the limited-time sale (smaller weights get the sitewide 10%)
-  caratSalePercentOff: Object.fromEntries(["5 ctw", "7 ctw", "9 ctw", "10 ctw", "12 ctw", "15 ctw"].map((c) => [c, 15])),
+  // 30% off every carat weight during the limited-time sale (user, 2026-11-27)
+  salePercentOff: 30,
 };
 // On-body photos of the round tennis bracelet in white gold, from slim to bold (studio, no face). Shown
 // for every metal; the size of each bracelet isn't labelled.
@@ -204,15 +204,16 @@ const INITIALS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 const NECKLACE_LENGTHS = ["16 in", "18 in", "20 in"]; // [Chain lengths offered — to be confirmed]
 
 // Solitaire diamond rings (oval, round, emerald-cut, pear): 14K or 18K gold, lab-grown centre
-// diamond from 1 ct. 1 ct is $799 in 14K and $999 in 18K (18K raised $100 on 2026-11-07);
-// every further 0.5 ct adds $100.
+// diamond from 1 ct. 1 ct is $999 in 14K and $1,199 in 18K (18K raised $100 on 2026-11-07; both
+// raised $200 on 2026-11-27); every further 0.5 ct adds $100. 25% off during the limited-time sale
+// instead of the sitewide 10% (user, 2026-11-27).
 const SOLITAIRE_RING_METALS = [
   "14k White Gold", "14k Yellow Gold", "14k Rose Gold",
   "18k White Gold", "18k Yellow Gold", "18k Rose Gold",
 ];
 const solitaireRingCaratPrices = (base: number) => Object.fromEntries(CARATS.map((c, i) => [c, base + 100 * i]));
 const SOLITAIRE_RING_PRICES: Record<string, Record<string, number>> = Object.fromEntries(
-  SOLITAIRE_RING_METALS.map((m) => [m, solitaireRingCaratPrices(m.startsWith("18k") ? 999 : 799)]),
+  SOLITAIRE_RING_METALS.map((m) => [m, solitaireRingCaratPrices(m.startsWith("18k") ? 1199 : 999)]),
 );
 // Same recoloured images for 14K and 18K of each gold colour; white gold uses the default images.
 const solitaireRingMetalImages = (slug: string): Record<string, GalleryImage[]> => {
@@ -230,12 +231,14 @@ const solitaireRingDetails = (shape: string) => [
   "Prices may vary with the current gold price and ring size.",
 ];
 
-// Pavé diamond rings (oval, round): same metals as the solitaires, one lab-grown centre diamond
-// from 1 ct plus approx. 0.40 ct of pavé side diamonds (not part of the carat choice).
-// 1 ct is $899 in 14K and $1,099 in 18K; every further 0.5 ct of centre stone adds $100.
+// Pavé diamond rings (oval, round, emerald split, pear split): same metals as the solitaires, one
+// lab-grown centre diamond from 1 ct plus approx. 0.40 ct of pavé side diamonds (not part of the
+// carat choice). 1 ct is $1,099 in 14K and $1,299 in 18K; every further 0.5 ct of centre stone adds
+// $100 (every price raised $200 on 2026-11-27). 25% off during the limited-time sale (PAVE_RING_SALE).
 const PAVE_RING_PRICES: Record<string, Record<string, number>> = Object.fromEntries(
-  SOLITAIRE_RING_METALS.map((m) => [m, solitaireRingCaratPrices(m.startsWith("18k") ? 1099 : 899)]),
+  SOLITAIRE_RING_METALS.map((m) => [m, solitaireRingCaratPrices(m.startsWith("18k") ? 1299 : 1099)]),
 );
+const PAVE_RING_SALE = 25; // user, 2026-11-27
 const paveRingDetails = (shape: string) => [
   "Made in your choice of 14K or 18K gold",
   `One IGI-certified lab-grown center diamond, ${shape.toLowerCase()} shape, from 1 ct`,
@@ -244,13 +247,14 @@ const paveRingDetails = (shape: string) => [
   "Prices may vary with the current gold price and ring size.",
 ];
 
-// Halo diamond rings (all ten shapes): the pavé-ring prices + $100 (2026-11-13) — 1 ct is $999 in 14K
-// and $1,199 in 18K, +$100 per further 0.5 ct of centre stone; approx. 0.40 ct of side diamonds in the
-// halo and band. 15% off during the limited-time sale (HALO_RING_SALE) instead of the sitewide 10%.
+// Halo diamond rings (all ten shapes): the pavé-ring prices + $100 (2026-11-13), then +$200 on
+// 2026-11-27 — 1 ct is $1,199 in 14K and $1,399 in 18K, +$100 per further 0.5 ct of centre stone;
+// approx. 0.40 ct of side diamonds in the halo and band. 25% off during the limited-time sale
+// (HALO_RING_SALE, user 2026-11-27; was 15%) instead of the sitewide 10%.
 const HALO_RING_PRICES: Record<string, Record<string, number>> = Object.fromEntries(
-  SOLITAIRE_RING_METALS.map((m) => [m, solitaireRingCaratPrices(m.startsWith("18k") ? 1199 : 999)]),
+  SOLITAIRE_RING_METALS.map((m) => [m, solitaireRingCaratPrices(m.startsWith("18k") ? 1399 : 1199)]),
 );
-const HALO_RING_SALE = 15;
+const HALO_RING_SALE = 25;
 const haloRingDetails = (shape: string, color = "D–E") => [
   "Made in your choice of 14K or 18K gold",
   `One IGI-certified lab-grown center diamond, ${shape.toLowerCase()} shape, from 1 ct`,
@@ -265,14 +269,12 @@ const with18k = (set: Record<string, GalleryImage[]>): Record<string, GalleryIma
   "18k Rose Gold": set["14k Rose Gold"],
 });
 
-// Three-stone diamond rings: 14K or 18K gold, lab-grown centre diamond from 1 ct. Priced at the
-// pavé-ring price + $200 for every metal and carat (2026-11-07): 1 ct is $1,099 in 14K and
-// $1,299 in 18K; every further 0.5 ct of centre stone adds $100.
+// Three-stone diamond rings: 14K or 18K gold, lab-grown centre diamond from 1 ct. 1 ct is $1,299 in
+// 14K and $1,499 in 18K (raised $200 on 2026-11-27, was 1,099 / 1,299); every further 0.5 ct of centre
+// stone adds $100. (Was the pavé price + $200; kept as its own table when the pavé rings were raised on
+// 2026-11-27.) 25% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27).
 const THREE_STONE_RING_PRICES: Record<string, Record<string, number>> = Object.fromEntries(
-  Object.entries(PAVE_RING_PRICES).map(([metal, prices]) => [
-    metal,
-    Object.fromEntries(Object.entries(prices).map(([carat, price]) => [carat, price + 200])),
-  ]),
+  SOLITAIRE_RING_METALS.map((m) => [m, solitaireRingCaratPrices(m.startsWith("18k") ? 1499 : 1299)]),
 );
 const threeStoneRingDetails = (shape: string, sides: string) => [
   "Made in your choice of 14K or 18K gold",
@@ -409,8 +411,8 @@ const whiteEarringMetalImages = (slug: string, v = ""): Record<string, GalleryIm
 };
 // Halo stud earrings (round, oval, emerald, pear, heart, yellow pear, yellow heart — user,
 // 2026-11-08): priced per pair by the carat of each stud, in 14K or 18K gold (sterling silver dropped
-// 2026-11-13). 0.5 ct each is $1,099 in 14K and $1,299 in 18K (raised $100 on 2026-11-13); 1.0 ct each
-// is $1,199 / $1,399, and every further 0.5 ct each adds $200. 18K is 14K + $200.
+// 2026-11-13). 0.5 ct each is $1,199 in 14K and $1,399 in 18K (raised $100 on 2026-11-13 and again
+// on 2026-11-27); 1.0 ct each is $1,299 / $1,499, and every further 0.5 ct each adds $200. 18K is 14K + $200.
 // 15% off during the limited-time sale instead of the sitewide 10%.
 const HALO_STUD_CARATS = ["Approx. 0.5 ct each", "Approx. 1.0 ct each", "Approx. 1.5 ct each", "Approx. 2.0 ct each", "Approx. 2.5 ct each"]; // [Largest size offered — to be confirmed]
 const HALO_STUD_METALS = [
@@ -426,17 +428,25 @@ const studPrices = (base14: number, base18: number): Record<string, Record<strin
       return [m, Object.fromEntries(HALO_STUD_CARATS.map((c, i) => [c, base + 200 * i + (i === 0 ? 100 : 0)]))];
     }),
   );
-// 0.5 ct each is $1,099 in 14K and $1,299 in 18K; 1.0 ct each $1,199 / $1,399 (bases 999 / 1199).
-const HALO_STUD_PRICES = studPrices(999, 1199);
+// 0.5 ct each is $1,199 in 14K and $1,399 in 18K; 1.0 ct each $1,299 / $1,499 (bases 1099 / 1299).
+const HALO_STUD_PRICES = studPrices(1099, 1299);
 // Solitaire studs (096 pear, 097 oval, 098 round) come in white and yellow gold only, from 1.0 ct
-// each (no 0.5 ct option). 1.0 ct each is $999 in 14K and $1,199 in 18K (raised $100 on 2026-11-26,
-// was 899 / 1,099), then $200 per further 0.5 ct each.
+// each (no 0.5 ct option). 1.0 ct each is $1,199 in 14K and $1,399 in 18K (raised $200 on 2026-11-27,
+// was 999 / 1,199; raised $100 the day before), then $200 per further 0.5 ct each.
 const SOLITAIRE_STUD_METALS = HALO_STUD_METALS.filter((m) => !m.includes("Rose"));
 const SOLITAIRE_STUD_CARATS = HALO_STUD_CARATS.slice(1);
 const SOLITAIRE_STUD_PRICES = Object.fromEntries(
   SOLITAIRE_STUD_METALS.map((m) => [
     m,
-    Object.fromEntries(SOLITAIRE_STUD_CARATS.map((c) => [c, studPrices(799, 999)[m][c]])),
+    Object.fromEntries(SOLITAIRE_STUD_CARATS.map((c) => [c, studPrices(999, 1199)[m][c]])),
+  ]),
+);
+// Oval diamond drop huggie earrings (099): white and yellow gold, from 1.0 ct each. 1.0 ct each is
+// $1,199 in 14K and $1,399 in 18K, then $200 per further 0.5 ct each (user, 2026-12-01).
+const HUGGIE_DROP_PRICES = Object.fromEntries(
+  SOLITAIRE_STUD_METALS.map((m) => [
+    m,
+    Object.fromEntries(SOLITAIRE_STUD_CARATS.map((c) => [c, studPrices(999, 1199)[m][c]])),
   ]),
 );
 const HALO_STUD_OPTIONS = {
@@ -509,7 +519,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 01
     slug: "oval-three-stone-diamond-ring",
     name: "Oval Three-Stone Diamond Ring",
-    price: THREE_STONE_RING_PRICES["14k White Gold"]["1ct"], // lowest option (14K, 1 ct) — shown as "From $1,099"
+    price: THREE_STONE_RING_PRICES["14k White Gold"]["1ct"], // lowest option (14K, 1 ct) — shown as "From $1,299"
     type: "Rings",
     ringStyle: "Three-Stone & Side Stones",
     band: "Plain Band",
@@ -522,6 +532,7 @@ export const catalog: CatalogItem[] = [
     sizes: RING_SIZES,
     carats: CARATS,
     metalCaratPrices: THREE_STONE_RING_PRICES,
+    salePercentOff: 25, // 25% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27)
     images: [
       { src: "/images/catalog/oval-three-stone-diamond-ring/01-sku-v7.webp", kind: "sku" },
       { src: "/images/catalog/oval-three-stone-diamond-ring/02-three-quarter-v3.webp", kind: "detail" },
@@ -538,7 +549,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 02
     slug: "yellow-oval-halo-diamond-ring",
     name: "Yellow Oval Halo Diamond Ring",
-    price: HALO_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $999"
+    price: HALO_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $1,199"
     type: "Rings",
     ringStyle: "Halo",
     band: "Pavé Band",
@@ -580,7 +591,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 03
     slug: "oval-solitaire-diamond-ring",
     name: "Oval Solitaire Diamond Ring",
-    price: SOLITAIRE_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $799"
+    price: SOLITAIRE_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $999"
     type: "Rings",
     ringStyle: "Solitaire",
     band: "Plain Band",
@@ -591,6 +602,7 @@ export const catalog: CatalogItem[] = [
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
+    salePercentOff: 25, // 25% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27)
     defaultMetal: "14k White Gold",
     sizes: RING_SIZES,
     carats: CARATS,
@@ -610,7 +622,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 04
     slug: "oval-pave-diamond-ring",
     name: "Oval Pavé Diamond Ring",
-    price: PAVE_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $899"
+    price: PAVE_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $1,099"
     type: "Rings",
     ringStyle: "Pavé",
     band: "Pavé Band",
@@ -620,6 +632,7 @@ export const catalog: CatalogItem[] = [
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: PAVE_RING_PRICES,
+    salePercentOff: PAVE_RING_SALE,
     defaultMetal: "14k White Gold",
     sizes: RING_SIZES,
     carats: CARATS,
@@ -639,7 +652,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 05
     slug: "round-solitaire-diamond-ring",
     name: "Round Solitaire Diamond Ring",
-    price: SOLITAIRE_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $799"
+    price: SOLITAIRE_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $999"
     type: "Rings",
     ringStyle: "Solitaire",
     band: "Plain Band",
@@ -650,6 +663,7 @@ export const catalog: CatalogItem[] = [
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
+    salePercentOff: 25, // 25% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27)
     defaultMetal: "14k White Gold",
     sizes: RING_SIZES,
     carats: CARATS,
@@ -671,7 +685,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 07
     slug: "round-halo-diamond-ring",
     name: "Yellow Round Halo Diamond Ring",
-    price: HALO_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $999"
+    price: HALO_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $1,199"
     type: "Rings",
     ringStyle: "Halo",
     band: "Pavé Band",
@@ -703,7 +717,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 08
     slug: "round-pave-diamond-ring",
     name: "Round Pavé Diamond Ring",
-    price: PAVE_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $899"
+    price: PAVE_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $1,099"
     type: "Rings",
     ringStyle: "Pavé",
     band: "Pavé Band",
@@ -713,6 +727,7 @@ export const catalog: CatalogItem[] = [
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: PAVE_RING_PRICES,
+    salePercentOff: PAVE_RING_SALE,
     defaultMetal: "14k White Gold",
     sizes: RING_SIZES,
     carats: CARATS,
@@ -732,7 +747,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 09
     slug: "yellow-emerald-halo-diamond-ring",
     name: "Yellow Emerald-Cut Halo Diamond Ring",
-    price: HALO_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $999"
+    price: HALO_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $1,199"
     type: "Rings",
     ringStyle: "Halo",
     band: "Pavé Band",
@@ -763,7 +778,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 10
     slug: "emerald-solitaire-diamond-ring",
     name: "Emerald-Cut Solitaire Diamond Ring",
-    price: SOLITAIRE_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $799"
+    price: SOLITAIRE_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $999"
     type: "Rings",
     ringStyle: "Solitaire",
     band: "Plain Band",
@@ -774,6 +789,7 @@ export const catalog: CatalogItem[] = [
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
+    salePercentOff: 25, // 25% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27)
     defaultMetal: "14k White Gold",
     sizes: RING_SIZES,
     carats: CARATS,
@@ -828,7 +844,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 12
     slug: "emerald-split-pave-diamond-ring",
     name: "Emerald-Cut Split Pavé Diamond Ring",
-    price: PAVE_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $899"
+    price: PAVE_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $1,099"
     type: "Rings",
     ringStyle: "Pavé",
     band: "Split Shank",
@@ -838,6 +854,7 @@ export const catalog: CatalogItem[] = [
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: PAVE_RING_PRICES,
+    salePercentOff: PAVE_RING_SALE,
     defaultMetal: "14k White Gold",
     sizes: RING_SIZES,
     carats: CARATS,
@@ -857,7 +874,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 13
     slug: "yellow-pear-halo-diamond-ring",
     name: "Yellow Pear Halo Diamond Ring",
-    price: HALO_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $999"
+    price: HALO_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $1,199"
     type: "Rings",
     ringStyle: "Halo",
     band: "Pavé Band",
@@ -889,7 +906,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 14
     slug: "pear-three-stone-diamond-ring",
     name: "Pear Three-Stone Diamond Ring",
-    price: THREE_STONE_RING_PRICES["14k White Gold"]["1ct"], // lowest option (14K, 1 ct) — shown as "From $1,099"
+    price: THREE_STONE_RING_PRICES["14k White Gold"]["1ct"], // lowest option (14K, 1 ct) — shown as "From $1,299"
     type: "Rings",
     ringStyle: "Three-Stone & Side Stones",
     band: "Plain Band",
@@ -902,6 +919,7 @@ export const catalog: CatalogItem[] = [
     sizes: RING_SIZES,
     carats: CARATS,
     metalCaratPrices: THREE_STONE_RING_PRICES,
+    salePercentOff: 25, // 25% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27)
     images: [
       { src: "/images/catalog/pear-three-stone-diamond-ring/01-sku-v2.webp", kind: "sku" },
       { src: "/images/catalog/pear-three-stone-diamond-ring/02-three-quarter.webp", kind: "detail" },
@@ -919,7 +937,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 15
     slug: "pear-split-pave-diamond-ring",
     name: "Pear Split Pavé Diamond Ring",
-    price: PAVE_RING_PRICES["14k White Gold"]["1ct"], // pavé-ring pricing (halo rings were raised $100 on 2026-11-13) — shown as "From $899"
+    price: PAVE_RING_PRICES["14k White Gold"]["1ct"], // pavé-ring pricing — shown as "From $1,099"
     type: "Rings",
     ringStyle: "Pavé",
     band: "Split Shank",
@@ -929,6 +947,7 @@ export const catalog: CatalogItem[] = [
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: PAVE_RING_PRICES,
+    salePercentOff: PAVE_RING_SALE,
     defaultMetal: "14k White Gold",
     sizes: RING_SIZES,
     carats: CARATS,
@@ -948,7 +967,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 16
     slug: "pear-solitaire-diamond-ring",
     name: "Pear Solitaire Diamond Ring",
-    price: SOLITAIRE_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $799"
+    price: SOLITAIRE_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $999"
     type: "Rings",
     ringStyle: "Solitaire",
     band: "Plain Band",
@@ -959,6 +978,7 @@ export const catalog: CatalogItem[] = [
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
+    salePercentOff: 25, // 25% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27)
     defaultMetal: "14k White Gold",
     sizes: RING_SIZES,
     carats: CARATS,
@@ -982,7 +1002,6 @@ export const catalog: CatalogItem[] = [
     stone: tennisStone("round lab-grown diamonds, each in a four-prong setting"),
     stoneGroup: "Diamond",
     ...TENNIS_OPTIONS,
-    salePercentOff: 15, // every carat weight 15% off, not just from 5 ctw (user, 2026-11-26)
     images: [
       { src: "/images/catalog/round-diamond-tennis-bracelet/01-sku.webp", kind: "sku" },
       // the main image also opens the product page gallery (no separate studio views)
@@ -1668,7 +1687,7 @@ export const catalog: CatalogItem[] = [
     metals: SOLITAIRE_STUD_METALS,
     carats: SOLITAIRE_STUD_CARATS,
     metalCaratPrices: SOLITAIRE_STUD_PRICES,
-    salePercentOff: 25, // 25% off (user, 2026-11-26); the halo studs are at 20%
+    salePercentOff: 30, // 30% off (user, 2026-11-27); shared by the oval and round solitaire studs
     images: [
       { src: "/images/catalog/pear-solitaire-diamond-stud-earrings/01-main.webp", kind: "sku" },
       { src: "/images/catalog/pear-solitaire-diamond-stud-earrings/01-main-page.webp", kind: "detail" },
@@ -1708,7 +1727,7 @@ export const catalog: CatalogItem[] = [
     metals: SOLITAIRE_STUD_METALS,
     carats: SOLITAIRE_STUD_CARATS,
     metalCaratPrices: SOLITAIRE_STUD_PRICES,
-    salePercentOff: 25,
+    salePercentOff: 30,
     images: [
       { src: "/images/catalog/oval-solitaire-diamond-stud-earrings/01-main.webp", kind: "sku" },
       { src: "/images/catalog/oval-solitaire-diamond-stud-earrings/01-main-page.webp", kind: "detail" },
@@ -1748,7 +1767,7 @@ export const catalog: CatalogItem[] = [
     metals: SOLITAIRE_STUD_METALS,
     carats: SOLITAIRE_STUD_CARATS,
     metalCaratPrices: SOLITAIRE_STUD_PRICES,
-    salePercentOff: 25,
+    salePercentOff: 30,
     images: [
       { src: "/images/catalog/round-solitaire-diamond-stud-earrings/01-main.webp", kind: "sku" },
       { src: "/images/catalog/round-solitaire-diamond-stud-earrings/01-main-page.webp", kind: "detail" },
@@ -1772,6 +1791,50 @@ export const catalog: CatalogItem[] = [
     materials: ["14K or 18K white or yellow gold", "Lab-grown diamonds"],
     rank: 98,
     addedRank: -96,
+  },
+  {
+    // PRODUCT 99 — oval diamond drop huggie earrings (user reference, 2026-12-01): a polished tube
+    // huggie hoop with one large oval diamond set east-west in a slim eight-claw rim, hanging from a
+    // jump ring. The yellow gold piece is two-tone — yellow hoop, white gold setting (user) — and is
+    // the lead image; white gold is all white. One shared on-ear photo (90s film look, user). Own
+    // price table (HUGGIE_DROP_PRICES), 25% off (user, 2026-12-01).
+    slug: "oval-diamond-drop-huggie-earrings",
+    name: "Oval Diamond Drop Huggie Earrings",
+    type: "Earrings",
+    shape: "Oval",
+    stone: "A single oval-cut lab-grown diamond in each ear, set east-west in a slim eight-claw white gold rim and hanging from a polished hinged huggie hoop. In yellow gold the hoop is yellow and the setting stays white gold. Sold as a pair. [Color, clarity — to be provided]",
+    stoneGroup: "Diamond",
+    ...HALO_STUD_OPTIONS,
+    price: HUGGIE_DROP_PRICES["14k Yellow Gold"][SOLITAIRE_STUD_CARATS[0]], // shown as "From $1,199"
+    metals: SOLITAIRE_STUD_METALS,
+    defaultMetal: "14k Yellow Gold",
+    carats: SOLITAIRE_STUD_CARATS,
+    metalCaratPrices: HUGGIE_DROP_PRICES,
+    salePercentOff: 25, // 25% off during the limited-time sale instead of the sitewide 10% (user, 2026-12-01)
+    images: [
+      { src: "/images/catalog/oval-diamond-drop-huggie-earrings/01-main.webp", kind: "sku" },
+      { src: "/images/catalog/oval-diamond-drop-huggie-earrings/01-main.webp", kind: "detail" }, // the SKU shot leads the page gallery too
+      { src: "/images/catalog/oval-diamond-drop-huggie-earrings/05-on-ear.webp", kind: "on-body" },
+    ],
+    metalImages: Object.fromEntries(
+      ["14k White Gold", "18k White Gold"].map((m) => [
+        m,
+        [
+          { src: "/images/catalog/oval-diamond-drop-huggie-earrings/01-main-white-gold.webp", kind: "detail" },
+          { src: "/images/catalog/oval-diamond-drop-huggie-earrings/05-on-ear.webp", kind: "on-body" },
+        ] as GalleryImage[],
+      ]),
+    ),
+    details: [
+      "Oval-cut lab-grown diamond drops, set east-west in a slim eight-claw white gold rim",
+      "Polished hinged huggie hoops (yellow gold pieces are two-tone)",
+      "Sold as a pair",
+      "Stones from approx. 1.0 ct to 2.5 ct each",
+      "Made in 14K or 18K yellow or white gold",
+    ],
+    materials: ["14K or 18K yellow or white gold", "Lab-grown diamonds"],
+    rank: 99,
+    addedRank: -97,
   },
   {
     // PRODUCT 40 — halo pendant necklace (user reference)
@@ -1973,7 +2036,6 @@ export const catalog: CatalogItem[] = [
     stone: "A continuous line of emerald-cut lab-grown diamonds set north-south, each in a four-prong setting, with a hidden clasp. [Color, clarity — to be provided]",
     stoneGroup: "Diamond",
     ...TENNIS_OPTIONS,
-    salePercentOff: 15, // every carat weight 15% off, not just from 5 ctw (user, 2026-11-26)
     metals: ["14k Yellow Gold", "18k Yellow Gold"],
     defaultMetal: "14k Yellow Gold",
     images: [
@@ -2065,7 +2127,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 47 — solitaire family, shape variant of 010 (same tapered band and head)
     slug: "marquise-solitaire-diamond-ring",
     name: "Marquise Solitaire Diamond Ring",
-    price: SOLITAIRE_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $799"
+    price: SOLITAIRE_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $999"
     type: "Rings",
     ringStyle: "Solitaire",
     band: "Plain Band",
@@ -2076,6 +2138,7 @@ export const catalog: CatalogItem[] = [
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
+    salePercentOff: 25, // 25% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27)
     defaultMetal: "14k White Gold",
     sizes: RING_SIZES,
     carats: CARATS,
@@ -2095,7 +2158,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 48 — solitaire family, shape variant of 010 (same tapered band and head)
     slug: "radiant-solitaire-diamond-ring",
     name: "Radiant-Cut Solitaire Diamond Ring",
-    price: SOLITAIRE_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $799"
+    price: SOLITAIRE_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $999"
     type: "Rings",
     ringStyle: "Solitaire",
     band: "Plain Band",
@@ -2106,6 +2169,7 @@ export const catalog: CatalogItem[] = [
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
+    salePercentOff: 25, // 25% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27)
     defaultMetal: "14k White Gold",
     sizes: RING_SIZES,
     carats: CARATS,
@@ -2125,7 +2189,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 49 — solitaire family, shape variant of 010 (same tapered band and head)
     slug: "cushion-solitaire-diamond-ring",
     name: "Cushion-Cut Solitaire Diamond Ring",
-    price: SOLITAIRE_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $799"
+    price: SOLITAIRE_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $999"
     type: "Rings",
     ringStyle: "Solitaire",
     band: "Plain Band",
@@ -2136,6 +2200,7 @@ export const catalog: CatalogItem[] = [
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
+    salePercentOff: 25, // 25% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27)
     defaultMetal: "14k White Gold",
     sizes: RING_SIZES,
     carats: CARATS,
@@ -2155,7 +2220,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 50 — solitaire family, shape variant of 010 (same tapered band and head)
     slug: "asscher-solitaire-diamond-ring",
     name: "Asscher-Cut Solitaire Diamond Ring",
-    price: SOLITAIRE_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $799"
+    price: SOLITAIRE_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $999"
     type: "Rings",
     ringStyle: "Solitaire",
     band: "Plain Band",
@@ -2166,6 +2231,7 @@ export const catalog: CatalogItem[] = [
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
+    salePercentOff: 25, // 25% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27)
     defaultMetal: "14k White Gold",
     sizes: RING_SIZES,
     carats: CARATS,
@@ -2185,7 +2251,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 51 — solitaire family, shape variant of 010 (same tapered band and head)
     slug: "princess-solitaire-diamond-ring",
     name: "Princess-Cut Solitaire Diamond Ring",
-    price: SOLITAIRE_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $799"
+    price: SOLITAIRE_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $999"
     type: "Rings",
     ringStyle: "Solitaire",
     band: "Plain Band",
@@ -2196,6 +2262,7 @@ export const catalog: CatalogItem[] = [
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
+    salePercentOff: 25, // 25% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27)
     defaultMetal: "14k White Gold",
     sizes: RING_SIZES,
     carats: CARATS,
@@ -2215,7 +2282,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 52 — solitaire family, shape variant of 010 (same tapered band and head)
     slug: "heart-solitaire-diamond-ring",
     name: "Heart Solitaire Diamond Ring",
-    price: SOLITAIRE_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $799"
+    price: SOLITAIRE_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $999"
     type: "Rings",
     ringStyle: "Solitaire",
     band: "Plain Band",
@@ -2226,6 +2293,7 @@ export const catalog: CatalogItem[] = [
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
+    salePercentOff: 25, // 25% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27)
     defaultMetal: "14k White Gold",
     sizes: RING_SIZES,
     carats: CARATS,
@@ -2882,7 +2950,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 75 — snowflake cluster ring: round centre diamond ringed by eight outward-pointing pear diamonds, split pavé band
     slug: "snowflake-cluster-diamond-ring",
     name: "Snowflake Cluster Diamond Ring",
-    price: 1299, // 14K — shown as "From $1,499"
+    price: 1399, // 14K — shown as "From $1,399" (raised $100 on 2026-11-27, was 1,299 / 1,499 in 18K)
     type: "Rings",
     ringStyle: "Statement",
     band: "Split Shank",
@@ -2891,9 +2959,9 @@ export const catalog: CatalogItem[] = [
     stone: "A round brilliant lab-grown diamond at the centre of eight pear-shaped lab-grown diamonds, their points turned outward like a snowflake, on a split pavé band. 1 ct centre diamond and approx. 1.46 ct of side diamonds, in 14K or 18K gold.",
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS, // 14K or 18K, white / yellow / rose gold
-    metalPrices: Object.fromEntries(SOLITAIRE_RING_METALS.map((m) => [m, m.startsWith("18k") ? 1499 : 1299])),
+    metalPrices: Object.fromEntries(SOLITAIRE_RING_METALS.map((m) => [m, m.startsWith("18k") ? 1599 : 1399])),
     defaultMetal: "14k White Gold",
-    salePercentOff: 15, // 15% off during the limited-time sale instead of the sitewide 10%
+    salePercentOff: 20, // 20% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27; was 15%)
     sizes: RING_SIZES,
     images: [
       { src: "/images/catalog/snowflake-cluster-diamond-ring/01-sku-v3.webp", kind: "sku" },
@@ -2930,7 +2998,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 77 — round centre diamond in six claws, a round side diamond and a tiny-diamond cluster on each shoulder, plain band; 14k or 18k white gold
     slug: "cluster-accent-round-diamond-ring",
     name: "Round Diamond Ring with Cluster Accents",
-    price: THREE_STONE_RING_PRICES["14k White Gold"]["1ct"], // priced like the three-stone rings — shown as "From $1,099"
+    price: THREE_STONE_RING_PRICES["14k White Gold"]["1ct"], // priced like the three-stone rings — shown as "From $1,299"
     type: "Rings",
     ringStyle: "Three-Stone & Side Stones",
     band: "Plain Band",
@@ -2941,6 +3009,7 @@ export const catalog: CatalogItem[] = [
     // the colour shown in the reference video, in both golds the three-stone pricing covers
     metals: ["14k White Gold", "18k White Gold"],
     metalCaratPrices: THREE_STONE_RING_PRICES,
+    salePercentOff: 25, // 25% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27)
     defaultMetal: "14k White Gold",
     sizes: RING_SIZES,
     carats: CARATS,
@@ -3015,7 +3084,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 78 — halo family, white centre diamond, same halo and pavé band as 007; grid SKU + three-quarter only
     slug: "marquise-halo-diamond-ring",
     name: "Marquise Halo Diamond Ring",
-    price: HALO_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $999"
+    price: HALO_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $1,199"
     type: "Rings",
     ringStyle: "Halo",
     band: "Pavé Band",
@@ -3045,7 +3114,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 79 — halo family, white centre diamond, same halo and pavé band as 007; grid SKU + three-quarter only
     slug: "radiant-halo-diamond-ring",
     name: "Radiant-Cut Halo Diamond Ring",
-    price: HALO_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $999"
+    price: HALO_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $1,199"
     type: "Rings",
     ringStyle: "Halo",
     band: "Pavé Band",
@@ -3075,7 +3144,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 80 — halo family, white centre diamond, same halo and pavé band as 007; grid SKU + three-quarter only
     slug: "cushion-halo-diamond-ring",
     name: "Cushion-Cut Halo Diamond Ring",
-    price: HALO_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $999"
+    price: HALO_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $1,199"
     type: "Rings",
     ringStyle: "Halo",
     band: "Pavé Band",
@@ -3105,7 +3174,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 81 — halo family, white centre diamond, same halo and pavé band as 007; grid SKU + three-quarter only
     slug: "asscher-halo-diamond-ring",
     name: "Asscher-Cut Halo Diamond Ring",
-    price: HALO_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $999"
+    price: HALO_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $1,199"
     type: "Rings",
     ringStyle: "Halo",
     band: "Pavé Band",
@@ -3135,7 +3204,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 82 — halo family, white centre diamond, same halo and pavé band as 007; grid SKU + three-quarter only
     slug: "princess-halo-diamond-ring",
     name: "Princess-Cut Halo Diamond Ring",
-    price: HALO_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $999"
+    price: HALO_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $1,199"
     type: "Rings",
     ringStyle: "Halo",
     band: "Pavé Band",
@@ -3164,7 +3233,7 @@ export const catalog: CatalogItem[] = [
     // PRODUCT 83 — halo family, white centre diamond, same halo and pavé band as 007; grid SKU + three-quarter only
     slug: "heart-halo-diamond-ring",
     name: "Heart Halo Diamond Ring",
-    price: HALO_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $999"
+    price: HALO_RING_PRICES["14k White Gold"]["1ct"], // lowest option — shown as "From $1,199"
     type: "Rings",
     ringStyle: "Halo",
     band: "Pavé Band",

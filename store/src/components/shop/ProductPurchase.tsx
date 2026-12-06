@@ -11,7 +11,6 @@ import { designHref, settingForSlug, SHAPES, type Shape } from "@/data/ringDesig
 import NecklaceLengthGuide from "./NecklaceLengthGuide";
 import NameQuote from "./NameQuote";
 import { trackEvent } from "@/components/Analytics";
-import { useLaunchOffer } from "@/context/LaunchOfferContext";
 
 
 // Piece configurator: Shape (for pieces made in several stone shapes), Metal swatches, Carat Weight (lab-grown, every size made to
@@ -32,10 +31,8 @@ const swatchFor = (name: string) => {
 };
 
 export default function ProductPurchase({ item, shapes = [] }: { item: CatalogItem; shapes?: ShapeOption[] }) {
-  // Option, summary and button prices show the sale price with the launch code (the catalogue
-  // keeps the original), and the regular price without it.
-  const { unlocked } = useLaunchOffer();
-  const offer = (usd: number, percentOff: number) => (unlocked ? salePrice(usd, percentOff) : usd);
+  // Option, summary and button prices show the sale price (the catalogue keeps the original).
+  const offer = (usd: number, percentOff: number) => salePrice(usd, percentOff);
   const formatSale = (item: CatalogItem, usd: number, carat?: string) => formatUSD(offer(usd, percentOffFor(item, carat)));
   const { addItem } = useCart();
   const { metal, setMetal, size, setSize, carat: chosenCarat, setCarat } = useMetal();

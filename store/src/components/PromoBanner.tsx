@@ -29,8 +29,8 @@ export default function PromoBanner() {
   return (
     <div ref={ref} className="bg-foreground text-white text-center py-2 pl-4 pr-9 relative">
       <p className="text-[12px] sm:text-xs tracking-[0.15em] uppercase">
-        {/* Leads to the launch-code box under the home page hero. */}
-        <Link href="/#launch-code" className="hover:underline underline-offset-4">
+        {/* Sale prices show for everyone, so the bar leads straight to the shop. */}
+        <Link href="/shop" className="hover:underline underline-offset-4">
           {LAUNCH_SALE.banner}
         </Link>
       </p>

@@ -107,4 +107,5 @@ export const productCodes: Record<string, string> = {
   "pear-solitaire-diamond-stud-earrings": "EL-ER-PE-096",
   "oval-solitaire-diamond-stud-earrings": "EL-ER-OV-097",
   "round-solitaire-diamond-stud-earrings": "EL-ER-RD-098",
+  "oval-diamond-drop-huggie-earrings": "EL-ER-OV-099",
 };
