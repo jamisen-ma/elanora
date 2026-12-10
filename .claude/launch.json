@@ -4,7 +4,7 @@
     {
       "name": "elanora",
       "runtimeExecutable": "/bin/zsh",
-      "runtimeArgs": ["-c", "export PATH=\"$HOME/.local/node/bin:$PATH\"; npm run dev --prefix /Users/kristina/elanora/store"],
+      "runtimeArgs": ["-c", "export PATH=\"$HOME/.local/node/bin:$PATH\"; npm run dev --prefix /Users/jamisenma/elanora/store"],
       "port": 3000
     }
   ]
