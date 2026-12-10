@@ -3,11 +3,17 @@ import { NextResponse } from "next/server";
 import { ensureSchema, getSql } from "@/lib/db";
 import { recordOrder, recordRefund, type OrderRecord } from "@/lib/orders";
 import { getAllProducts } from "@/data/products";
+import { orderConfirmationEmail, type OrderCustomer } from "@/lib/orderEmail";
+import { isMailConfigured, sendMail, STORE_EMAIL } from "@/lib/mail";
 
 // Stripe calls this when an order is paid or refunded (set up in Stripe → Developers → Webhooks,
 // sending checkout.session.completed, checkout.session.async_payment_succeeded and
 // charge.refunded to https://elanorajewelry.com/api/stripe/webhook). Every request is checked
 // against STRIPE_WEBHOOK_SECRET, so nobody else can post fake orders.
+//
+// A newly paid order is saved, then the customer gets an order confirmation email (with a copy to
+// the store inbox). The email is sent only the first time an order is seen, so Stripe retrying
+// the event never sends it twice.
 
 const str = (v: unknown) => (typeof v === "string" && v.length > 0 ? v : null);
 
@@ -62,6 +68,49 @@ async function toOrder(stripe: Stripe, session: Stripe.Checkout.Session, at: num
   };
 }
 
+// The buyer's email, name and shipping address from the Checkout session.
+function customerOf(session: Stripe.Checkout.Session): OrderCustomer | null {
+  const email = str(session.customer_details?.email) ?? str(session.customer_email);
+  if (!email) return null;
+  const shipping = session.collected_information?.shipping_details ?? null;
+  const a = shipping?.address ?? null;
+  return {
+    email,
+    name: str(session.customer_details?.name) ?? str(shipping?.name),
+    shipping: a
+      ? {
+          name: str(shipping?.name),
+          line1: str(a.line1),
+          line2: str(a.line2),
+          city: str(a.city),
+          state: str(a.state),
+          postalCode: str(a.postal_code),
+          country: str(a.country),
+        }
+      : null,
+  };
+}
+
+// Emails the order confirmation. Problems are logged and never fail the webhook: the order is
+// already saved, and a retry would not send the email anyway (the order is no longer new).
+async function sendConfirmation(order: OrderRecord, session: Stripe.Checkout.Session) {
+  if (!isMailConfigured()) {
+    console.log(`Stripe webhook: GMAIL_APP_PASSWORD not set — no confirmation email for ${order.sessionId}`);
+    return;
+  }
+  const customer = customerOf(session);
+  if (!customer) {
+    console.error(`Stripe webhook: no customer email on session ${order.sessionId}`);
+    return;
+  }
+  try {
+    const mail = orderConfirmationEmail(order, customer);
+    await sendMail({ to: customer.email, bcc: STORE_EMAIL || undefined, replyTo: STORE_EMAIL || undefined, ...mail });
+  } catch (err) {
+    console.error(`Stripe webhook: confirmation email failed for ${order.sessionId}:`, err);
+  }
+}
+
 export async function POST(request: Request) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
   const key = process.env.STRIPE_SECRET_KEY;
@@ -98,7 +147,9 @@ export async function POST(request: Request) {
         // Bank transfers and some pay-later methods complete first and are paid later
         // (async_payment_succeeded): only count the order once the money is in.
         if (session.payment_status === "unpaid") break;
-        await recordOrder(run, await toOrder(stripe, session, event.created));
+        const order = await toOrder(stripe, session, event.created);
+        const isNew = await recordOrder(run, order);
+        if (isNew) await sendConfirmation(order, session);
         break;
       }
       case "charge.refunded": {
