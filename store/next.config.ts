@@ -10,10 +10,14 @@ const nextConfig: NextConfig = {
   // the iPhone Personal Hotspot range. *.trycloudflare.com: temporary public preview links (cloudflared).
   allowedDevOrigins: ["*.local", "192.168.*.*", "10.*.*.*", "172.16.*.*", "172.20.*.*", "*.trycloudflare.com"],
   async redirects() {
-    return placeholderRoutes.flatMap((r) => [
-      { source: r, destination: "/shop", permanent: false },
-      { source: `${r}/:path*`, destination: "/shop", permanent: false },
-    ]);
+    return [
+      ...placeholderRoutes.flatMap((r) => [
+        { source: r, destination: "/shop", permanent: false },
+        { source: `${r}/:path*`, destination: "/shop", permanent: false },
+      ]),
+      // The moissanite tennis bracelet was merged into the Classic Tennis Bracelet as a Stone option (2026-12-11).
+      { source: "/shop/classic-moissanite-tennis-bracelet", destination: "/shop/round-diamond-tennis-bracelet", permanent: true },
+    ];
   },
 };
 

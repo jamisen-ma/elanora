@@ -17,15 +17,12 @@ export default function HomePage() {
       {/* ============================================ */}
       {/* HERO — Campaign image                        */}
       {/* ============================================ */}
-      {/* Full-bleed first screen: the image fills everything below the announcement
-          bar (phones: 100lvh − --promo-h, so it also fills the space under the browser's floating
-          toolbar; desktop: 100svh − --promo-h) and the transparent header floats over it.
-          Desktop (lg+): copy sits in the empty wall on the left, just below the visual centre
-          and clear of the header. Mobile/tablet: each slide's headline sits over the photo
-          at the bottom left, with a progress line. Each slide has its own headline and line,
-          cross-fading with its photo, and Explore leads to Shop by Category. */}
+      {/* Desktop (lg+): the photo fills everything below the announcement bar (100svh − --promo-h)
+          and the transparent header floats over it. Phones and tablets (user, 2026-12-11, after a
+          Casa Celeste reference): a shorter 4:5 photo, so the Most Loved title block and the first
+          product cards show on the first scroll instead of a full-screen image. No copy on the photo. */}
       <section className="relative bg-white">
-        <div data-hero-frame data-hero-tone="light" className="relative h-[calc(100lvh-var(--promo-h))] overflow-hidden bg-[#e7e5e2] lg:h-[calc(100svh-var(--promo-h))]">
+        <div data-hero-frame data-hero-tone="light" className="relative aspect-[4/5] overflow-hidden bg-[#e7e5e2] lg:aspect-auto lg:h-[calc(100svh-var(--promo-h))]">
           {/* Campaign images, cross-fading in a loop (parallax on scroll). Below lg each slide
               carries its own headline over the photo, Graff-style. */}
           <h1 className="sr-only">Modern Jewelry, Made for You</h1>

@@ -202,21 +202,40 @@ export function Gemstones() {
 
 /* ---------- 02 — Most Loved (second screen, right under the hero) ---------- */
 
-// A sideways-scrolling row of product cards. The products and their order come from
-// src/data/signaturePieces.ts (changed from TikTok results); any number of pieces works.
+// The products and their order come from src/data/signaturePieces.ts (changed from TikTok
+// results); any number of pieces works. From sm up it is a sideways-scrolling row of cards with
+// the title on the left. On phones (user, 2026-12-11, after a Casa Celeste reference) the title,
+// one line and a "Shop the collection" link sit centred under the hero, and the cards form a
+// two-column grid.
 export function SignaturePieces() {
   const items = SIGNATURE_PIECES.map((slug) => catalog.find((p) => p.slug === slug)).filter((p) => p !== undefined);
   if (!items.length) return null;
+  const card = (p: (typeof items)[number], i: number, sizes: string) => (
+    <Link key={p.slug} href={productHref(p)} className="group block">
+      <ProductFrame src={p.images[0]?.src} alt={p.name} hoverSrc={onBodyImage(p)} priority={i < 5} sizes={sizes} />
+      <div className="mt-3 sm:mt-4">
+        <h3 className={`${productSerif.className} text-[15px] font-normal leading-snug tracking-[-0.01em] sm:text-[17px]`}>{p.name}</h3>
+        <p className="mt-1.5 text-[14px] text-[#6e6e73] [&>span]:justify-start sm:text-[15px]"><FromSalePrice item={p} /></p>
+      </div>
+    </Link>
+  );
   return (
-    <section aria-labelledby="signature-heading" className="bg-[#faf7f3] py-14 text-[#1d1d1f] sm:py-16 lg:py-20">
-      <div className="mx-auto max-w-[1400px] px-6 md:px-10">
-        <div className="flex items-end justify-between gap-6">
+    <section aria-labelledby="signature-heading" className="bg-[#faf7f3] py-12 text-[#1d1d1f] sm:py-16 lg:py-20">
+      <div className="mx-auto max-w-[1400px] px-5 sm:px-6 md:px-10">
+        <div className="flex flex-col items-center text-center sm:flex-row sm:items-end sm:justify-between sm:gap-6 sm:text-left">
           <div>
             <h2 id="signature-heading" className={`${serif.className} text-[1.9rem] uppercase leading-none tracking-[0.12em] sm:text-[2.4rem]`}>
               Most Loved
             </h2>
             <p className="mt-3 text-[15px] text-[#6e6e73]">Everyone’s favorites, right now.</p>
           </div>
+          {/* Phones: an underlined text link under the line; sm+: the boxed button on the right. */}
+          <Link
+            href="/shop"
+            className="mt-5 inline-flex min-h-11 items-center border-b border-[#1d1d1f] text-[13px] font-medium uppercase tracking-[0.2em] sm:hidden"
+          >
+            Shop the collection
+          </Link>
           <Link
             href="/shop"
             className="hidden min-h-11 shrink-0 items-center border border-[#1d1d1f] px-7 text-[13px] font-medium uppercase tracking-[0.2em] transition-colors hover:bg-[#1d1d1f] hover:text-white sm:inline-flex"
@@ -225,28 +244,16 @@ export function SignaturePieces() {
           </Link>
         </div>
 
-        <div className="mt-8 sm:mt-10">
-          <ProductCarousel label="Most loved pieces">
-            {items.map((p, i) => (
-              <Link key={p.slug} href={productHref(p)} className="group block">
-                <ProductFrame
-                  src={p.images[0]?.src}
-                  alt={p.name}
-                  hoverSrc={onBodyImage(p)}
-                  priority={i < 5}
-                  sizes="(max-width: 640px) 66vw, (max-width: 1024px) 38vw, 22vw"
-                />
-                <div className="mt-4">
-                  <h3 className={`${productSerif.className} text-[16px] font-normal leading-snug tracking-[-0.01em] sm:text-[17px]`}>{p.name}</h3>
-                  <p className="mt-1.5 text-[15px] text-[#6e6e73] [&>span]:justify-start"><FromSalePrice item={p} /></p>
-                </div>
-              </Link>
-            ))}
-          </ProductCarousel>
+        {/* Phones: two-column grid. */}
+        <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-8 sm:hidden">
+          {items.map((p, i) => card(p, i, "50vw"))}
         </div>
 
-        <div className="mt-8 sm:hidden">
-          <TextLink href="/shop">Shop All &rarr;</TextLink>
+        {/* sm and up: the sideways-scrolling row. */}
+        <div className="mt-10 hidden sm:block">
+          <ProductCarousel label="Most loved pieces">
+            {items.map((p, i) => card(p, i, "(max-width: 1024px) 38vw, 22vw"))}
+          </ProductCarousel>
         </div>
       </div>
     </section>

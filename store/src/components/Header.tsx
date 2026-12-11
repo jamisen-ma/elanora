@@ -65,8 +65,10 @@ export default function Header() {
   const onPhoto = transparent && isHome && !heroLight;
   const background = !transparent
     ? "bg-white/90 backdrop-blur-md"
-    : // Home: the logo and icons sit straight on the hero photo at every size.
-      isHome
+    : // Home over a dark-faded hero: the logo and icons sit straight on the photo at every size.
+      // Over a light hero (and on every other page) phones get a translucent white band, like a
+      // shop header above the photo (user, 2026-12-11); from lg up the header stays transparent.
+      isHome && !heroLight
       ? "bg-transparent"
       : "bg-white/90 backdrop-blur-md lg:bg-transparent lg:backdrop-blur-none";
 

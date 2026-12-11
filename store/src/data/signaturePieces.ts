@@ -11,7 +11,7 @@
 
 export const SIGNATURE_PIECES: string[] = [
   "oval-solitaire-diamond-ring", // 4 ct yellow gold oval solitaire
-  "classic-moissanite-tennis-bracelet",
+  "round-diamond-tennis-bracelet", // Classic Tennis Bracelet (lab-grown diamond or moissanite)
   "oval-diamond-drop-huggie-earrings",
   "classic-moissanite-tennis-necklace",
   "pear-solitaire-diamond-stud-earrings",

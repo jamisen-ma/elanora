@@ -1,18 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { galleryFor, type CatalogItem, type GalleryImage } from "@/data/catalog";
+import { galleryFor, withStone, type CatalogItem, type GalleryImage } from "@/data/catalog";
 import { useMetal } from "./MetalContext";
 import ProductFrame, { PAGE_BG } from "./ProductFrame";
 import FocusVideo from "./FocusVideo";
 
 // Product page gallery: a wide strip showing two panels side by side on desktop (one on
 // mobile), paged with thin chevrons, swipe or the ← → keys. Shows only the images
-// supplied; controls appear when there are more panels than fit.
+// supplied; controls appear when there are more panels than fit. Pieces sold with a choice of
+// stone show every image until a stone is chosen, then that stone's own set (the moissanite set has
+// no video until one is made for it).
 
-export default function ProductGallery({ item }: { item: CatalogItem }) {
+export default function ProductGallery({ item: base }: { item: CatalogItem }) {
+  const { metal, stone } = useMetal();
+  const item = withStone(base, stone);
   const name = item.name;
-  const { metal } = useMetal();
   const images = galleryFor(item, metal);
   const [active, setActive] = useState(0);
   const [perView, setPerView] = useState(1);

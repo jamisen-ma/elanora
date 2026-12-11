@@ -6,6 +6,7 @@ import ProductGallery from "@/components/shop/ProductGallery";
 import ProductPurchase from "@/components/shop/ProductPurchase";
 import ProductPrice from "@/components/shop/ProductPrice";
 import { MetalProvider } from "@/components/shop/MetalContext";
+import { StoneLine, StoneList } from "@/components/shop/StoneAware";
 import { PAGE_BG } from "@/components/shop/ProductFrame";
 import { productSerif } from "@/lib/fonts";
 import { settingForSlug } from "@/data/ringDesign";
@@ -64,8 +65,9 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const isSetting = !!settingForSlug(item.slug);
 
   const sections: { title: string; body: React.ReactNode }[] = [
-    { title: "Details", body: <List lines={item.details} /> },
-    { title: "Materials", body: <List lines={item.materials} /> },
+    // Details and materials follow the chosen stone on pieces sold with a choice of stone.
+    { title: "Details", body: <StoneList item={item} field="details" /> },
+    { title: "Materials", body: <StoneList item={item} field="materials" /> },
     {
       title: "Made to Order",
       // Shared by every product page (current and future). The IGI line is about diamonds, so pieces
@@ -169,7 +171,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
           <ProductPurchase item={item} shapes={shapes} />
 
-          <p className="mt-5 text-[15px] leading-[1.6] text-[#1d1d1f]/80">{item.stone}</p>
+          <StoneLine item={item} className="mt-5 text-[15px] leading-[1.6] text-[#1d1d1f]/80" />
 
           <div className="mt-5 border-t border-[#1d1d1f]/10">
             {sections.map((s) => (
@@ -192,12 +194,3 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   );
 }
 
-function List({ lines }: { lines: string[] }) {
-  return (
-    <ul className="space-y-1.5">
-      {lines.map((l) => (
-        <li key={l}>{l}</li>
-      ))}
-    </ul>
-  );
-}

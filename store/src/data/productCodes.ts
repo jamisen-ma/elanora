@@ -110,5 +110,6 @@ export const productCodes: Record<string, string> = {
   "oval-diamond-drop-huggie-earrings": "EL-ER-OV-099",
   "classic-moissanite-tennis-necklace": "EL-NK-RD-100",
   "pear-moissanite-wave-ring-set": "EL-RG-PE-101", // moissanite
-  "classic-moissanite-tennis-bracelet": "EL-BR-RD-102", // moissanite
+  // EL-BR-RD-102 (Classic Moissanite Tennis Bracelet) was merged into EL-BR-RD-017 as its Moissanite stone option on
+  // 2026-12-11 — number retired, never reuse.
 };

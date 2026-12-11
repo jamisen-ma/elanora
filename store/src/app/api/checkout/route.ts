@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 import { NextResponse } from "next/server";
-import { getCatalogItem, optionPrice } from "@/data/catalog";
+import { getCatalogItem, optionPrice, variantForOptions } from "@/data/catalog";
 import { getAllProducts } from "@/data/products";
 import { settingForSlug } from "@/data/ringDesign";
 import { percentOffForLine, salePriceCents } from "@/data/promo";
@@ -42,8 +42,10 @@ function priceLine(id: string): PricedLine | null {
     return p ? { id, name: p.name, unitAmount: p.price, image: p.images[0] } : null;
   }
 
-  // Engagement settings and personalised pieces are quoted, never sold through the bag.
-  if (item.customName || settingForSlug(item.slug) || item.price === null) return null;
+  // Engagement settings and personalised pieces are quoted, never sold through the bag. A setting
+  // with its own prices (the solitaires, by metal and carat) is sold directly, as on its product page.
+  const sold = !!(item.metalCaratPrices || item.caratPrices);
+  if (item.customName || (!sold && settingForSlug(item.slug)) || item.price === null) return null;
   const image = item.images[0]?.src;
 
   // Pendant chain add-on: slug|chain|<metal>|<length>
@@ -64,12 +66,14 @@ function priceLine(id: string): PricedLine | null {
   // Standard piece: slug|<initial>|<metal>|<carat>|<size>
   if (parts.length !== 5) return null;
   const [, initial, metal, carat, size] = parts;
-  if (!has(item.initials, initial) || !has(item.metals, metal) || !has(item.sizes, size)) return null;
-  if (item.carats?.length ? !item.carats.includes(carat) : carat !== "") return null;
-  const price = optionPrice(item, metal, carat, size);
+  // A piece sold with a choice of stone: the metal / carat / size say which stone the line is.
+  const v = variantForOptions(item, metal, carat, size);
+  if (!has(v.initials, initial) || !has(v.metals, metal) || !has(v.sizes, size)) return null;
+  if (v.carats?.length ? !v.carats.includes(carat) : carat !== "") return null;
+  const price = optionPrice(v, metal, carat, size);
   if (price === null) return null;
-  const variant = [initial && `Initial ${initial}`, metal, carat, size, item.priceUnit].filter(Boolean).join(" / ");
-  return { id, name: variant ? `${item.name} — ${variant}` : item.name, unitAmount: price * 100, image };
+  const variant = [initial && `Initial ${initial}`, metal, carat, size, v.priceUnit].filter(Boolean).join(" / ");
+  return { id, name: variant ? `${v.name} — ${variant}` : v.name, unitAmount: price * 100, image };
 }
 
 export async function POST(request: Request) {

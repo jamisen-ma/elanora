@@ -116,6 +116,15 @@ export interface CatalogItem {
   /** what one unit of the price buys, shown beside the price and in the bag, e.g. "single earring" */
   priceUnit?: string;
   hideInShop?: boolean; // left off the shop / category listings; the product page stays reachable via its Shape selector
+  // The same design sold with a choice of centre stone (user, 2026-12-11: the oval solitaire in lab-grown
+  // diamond or moissanite). The piece itself is the first option; every other option overrides the fields
+  // that differ (stone, metals, sizes, carats, prices, images, details). The product page starts with no
+  // stone chosen and shows every image; `withStone` gives the piece as sold with a chosen stone.
+  stoneOptions?: StoneOption[];
+}
+export interface StoneOption {
+  name: string; // "Lab-Grown Diamond" | "Moissanite"
+  overrides: Partial<CatalogItem>;
 }
 
 // Centre-stone carat weights offered on the diamond rings; every one is made to order.
@@ -145,10 +154,63 @@ const RING_SIZES = ["3", "3.5", "4", "4.5", "5", "5.5", "6", "6.5", "7", "7.5", 
 const BRACELET_LENGTHS = ["6 in", "6.5 in", "7 in", "7.5 in"]; // [Lengths offered — to be confirmed]
 // Classic Moissanite Tennis Bracelet (user, 2026-12-11): stone sizes 2 / 3 / 4 / 5 / 6.5 mm list-priced
 // $120 / $139 / $179 / $219 / $269 at 6 in; lengths 6 in to 9 in, each step up the length list adds $10.
-// These are the selling prices: the piece is outside the sitewide sale (saleExempt), nothing is taken off.
+// Sale (user, 2026-12-11): a fixed $20 off every option (saleUsdOff), so 2 mm sells at $100, 6.5 mm at $249.
 const MOISSANITE_BRACELET_LENGTHS = ["6 in", "6.5 in", "7 in", "7.5 in", "8 in", "9 in"];
 const MOISSANITE_BRACELET_LENGTH_SURCHARGES = Object.fromEntries(MOISSANITE_BRACELET_LENGTHS.map((l, n) => [l, n * 10]));
 const MOISSANITE_BRACELET_STONE_PRICES: Record<string, number> = { "2 mm": 120, "3 mm": 139, "4 mm": 179, "5 mm": 219, "6.5 mm": 269 };
+
+// The Classic Tennis Bracelet sold with moissanite instead of lab-grown diamonds (user, 2026-12-11: the
+// moissanite bracelet, product 102, was merged into the diamond one as a Stone option; one name for both).
+// Everything that differs from the diamond bracelet is overridden here: silver instead of gold, stone
+// sizes in mm instead of carat weights, its own lengths, prices, sale, photos and details.
+const CLASSIC_TENNIS_MOISSANITE_OPTION: StoneOption = {
+  name: "Moissanite",
+  overrides: {
+    price: MOISSANITE_BRACELET_STONE_PRICES["2 mm"], // lowest option — list $120, sold at $100 during the sale
+    saleUsdOff: 20, // $20 off every stone size and length (user, 2026-12-11)
+    salePercentOff: undefined, // the diamond bracelet's 30% does not apply
+    stone: "A continuous line of round brilliant-cut lab-grown moissanite, D colour and VVS1 clarity, each stone in a four-prong setting, with a box clasp and safety catch, in 925 sterling silver. Choose the stone size, from 2 mm to 6.5 mm, and the length.",
+    stoneGroup: "Moissanite",
+    metal: "Sterling Silver",
+    metals: ["925 Sterling Silver"],
+    defaultMetal: "925 Sterling Silver",
+    carats: Object.keys(MOISSANITE_BRACELET_STONE_PRICES),
+    caratPrices: MOISSANITE_BRACELET_STONE_PRICES,
+    metalCaratPrices: undefined, // the diamond bracelet's metal + carat prices do not apply
+    caratSizeSurcharges: undefined,
+    caratLabel: "Stone Size",
+    hideCaratTotal: true,
+    sizes: MOISSANITE_BRACELET_LENGTHS,
+    sizeSurcharges: MOISSANITE_BRACELET_LENGTH_SURCHARGES,
+    optionsNote: "Prices are for the 6 in length; each longer length adds $10.",
+    images: [
+      // 01-main-v2 (user, 2026-12-10): generated with Sunburst, the diamond bracelet's main shot as the
+      // camera-angle reference and the user's reference photo for the design; normalized to width 0.68.
+      { src: "/images/catalog/classic-moissanite-tennis-bracelet/01-main-v2.webp", kind: "sku" },
+      { src: "/images/catalog/classic-moissanite-tennis-bracelet/01-main-v2.webp", kind: "detail" }, // opens the product-page gallery
+      // Three of the user's own on-body photos (2026-12-11), cropped to 4:5: at a laptop with a coffee, a pink knit
+      // sleeve close-up, and a sunlit forearm.
+      { src: "/images/catalog/classic-moissanite-tennis-bracelet/05-on-body-01.webp", kind: "on-body" },
+      { src: "/images/catalog/classic-moissanite-tennis-bracelet/05-on-body-02.webp", kind: "on-body" },
+      { src: "/images/catalog/classic-moissanite-tennis-bracelet/05-on-body-03.webp", kind: "on-body" },
+      // Stone-size comparison (2–5 mm strands) shared with the Classic Moissanite Tennis Necklace (user, 2026-12-11).
+      { src: "/images/catalog/classic-moissanite-tennis-necklace/03-width-chart.webp", kind: "detail" },
+    ],
+    metalImages: undefined,
+    details: [
+      "Round brilliant-cut lab-grown moissanite",
+      "D colour, VVS1 clarity",
+      "Diamond-like brilliance and sparkle",
+      "925 sterling silver",
+      "Waterproof, hypoallergenic and tarnish resistant",
+      "GRA-certified moissanite; certificate provided with purchase",
+      "Box clasp with safety catch",
+      "Stone size: 2 mm, 3 mm, 4 mm, 5 mm or 6.5 mm",
+      "Available in 6 in, 6.5 in, 7 in, 7.5 in, 8 in or 9 in",
+    ],
+    materials: ["925 sterling silver", "Lab-grown moissanite"],
+  },
+};
 
 // Round Diamond Tennis Bracelet (user, 2026-11-07): 14K or 18K gold, approx. 0.05 ct round
 // diamonds. Lengths run from 5.5 in through 7.5 in, in 0.25 in steps.
@@ -319,6 +381,73 @@ const withMetalVideo = (sets: Record<string, GalleryImage[]>, metals: string[], 
   ...sets,
   ...Object.fromEntries(metals.map((m) => [m, [...(sets[m] ?? []), video]])),
 });
+const withoutVideos = (imgs: GalleryImage[]) => imgs.filter((i) => i.kind !== "video");
+
+// Oval solitaire ring (PRODUCT 03): its image sets live here because the piece is also sold with a
+// moissanite centre stone (stoneOptions), which shows the same photos without the diamond video.
+const OVAL_SOLITAIRE_IMAGES: GalleryImage[] = [
+  { src: "/images/catalog/oval-solitaire-diamond-ring/01-sku-yellow-4ct.webp", kind: "sku" },
+  { src: "/images/catalog/oval-solitaire-diamond-ring/02-three-quarter.webp", kind: "detail" },
+  { src: "/images/catalog/oval-solitaire-diamond-ring/03-profile.webp", kind: "detail" },
+  { src: "/images/catalog/oval-solitaire-diamond-ring/05-on-hand-lux.webp", kind: "on-body" },
+];
+// Yellow gold opens on the 4 ct SKU shot and the 4 ct on-hand photo (also the grid hover image).
+const OVAL_SOLITAIRE_METAL_IMAGES = Object.fromEntries(
+  Object.entries(
+    withMetalVideo(solitaireRingMetalImages("oval-solitaire-diamond-ring"), ["14k Yellow Gold", "18k Yellow Gold"], ringVideo("oval-solitaire-diamond-ring", "-yellow-gold", { x: 0.57, y: 0.52 })),
+  ).map(([metal, set]) => [
+    metal,
+    metal.includes("Yellow Gold")
+      ? [
+          { src: "/images/catalog/oval-solitaire-diamond-ring/01-sku-yellow-4ct.webp", kind: "detail" },
+          { src: "/images/catalog/oval-solitaire-diamond-ring/05-on-hand-yellow-4ct.webp", kind: "on-body" },
+          ...set,
+        ]
+      : set,
+  ]),
+) as Record<string, GalleryImage[]>;
+
+// Moissanite option on the oval solitaire (user, 2026-12-11): centre stone 1 / 2 / 3 / 4.5 / 5 ct, ring sizes
+// US 5–9 (the size does not change the price). Sale prices $39 / $49 / $59 / $74 / $79 (1 ct, then $10 per
+// extra carat); the list prices are $20 more, taken off again as a fixed $20 (saleUsdOff). Metal: 925 sterling
+// silver plated in 18K yellow or white gold [assumed from the other moissanite rings — to be confirmed]; the
+// photos are the diamond ring's (same design), minus its video until a moissanite video is added.
+const MOISSANITE_SOLITAIRE_CARATS = ["1ct", "2ct", "3ct", "4.5ct", "5ct"];
+const MOISSANITE_SOLITAIRE_PRICES: Record<string, number> = Object.fromEntries(
+  MOISSANITE_SOLITAIRE_CARATS.map((c) => [c, 39 + 20 + Math.round((parseFloat(c) - 1) * 10)]),
+);
+const MOISSANITE_SOLITAIRE_SIZES = ["US 5", "US 6", "US 7", "US 8", "US 9"];
+const OVAL_MOISSANITE_OPTION: StoneOption = {
+  name: "Moissanite",
+  overrides: {
+    name: "Oval Solitaire Moissanite Ring",
+    price: MOISSANITE_SOLITAIRE_PRICES["1ct"], // lowest option — shown as "From $39" during the sale
+    stone: "Oval moissanite solitaire in four claws, in 925 sterling silver plated in 18K yellow or white gold. Lab-grown moissanite, from 1 ct to 5 ct.",
+    stoneGroup: "Moissanite",
+    metals: ["18k Yellow Gold over Sterling Silver", "18k White Gold over Sterling Silver"],
+    defaultMetal: "18k Yellow Gold over Sterling Silver",
+    sizes: MOISSANITE_SOLITAIRE_SIZES,
+    carats: MOISSANITE_SOLITAIRE_CARATS,
+    caratPrices: MOISSANITE_SOLITAIRE_PRICES,
+    metalCaratPrices: undefined, // the diamond ring's metal + carat prices do not apply
+    saleUsdOff: 20,
+    images: withoutVideos(OVAL_SOLITAIRE_IMAGES),
+    metalImages: {
+      "18k Yellow Gold over Sterling Silver": withoutVideos(OVAL_SOLITAIRE_METAL_IMAGES["14k Yellow Gold"]),
+      "18k White Gold over Sterling Silver": withoutVideos(OVAL_SOLITAIRE_IMAGES),
+    },
+    details: [
+      "Material: 925 sterling silver, plated in 18K yellow gold or 18K white gold",
+      "Center stone: lab-grown moissanite",
+      "Center stone shape: Oval",
+      "Number of center stones: 1",
+      "Center stone size: selectable, 1 ct to 5 ct",
+      "[Center stone colour and clarity — to be confirmed]",
+      "Ring sizes: US 5 to 9",
+    ],
+    materials: ["925 sterling silver, 18K yellow or white gold plated", "Lab-grown moissanite"],
+  },
+};
 
 // Halo pendants (sold without a chain): the centre diamond is chosen by carat. 0.5 ct is the
 // base price and every further 0.5 ct adds $100. The 14K gold chain is an optional add-on.
@@ -641,27 +770,10 @@ const catalogItems: CatalogItem[] = [
     defaultMetal: "14k Yellow Gold", // matches the yellow gold grid SKU, so the page opens on yellow gold
     sizes: RING_SIZES,
     carats: CARATS,
-    images: [
-      { src: "/images/catalog/oval-solitaire-diamond-ring/01-sku-yellow-4ct.webp", kind: "sku" },
-      { src: "/images/catalog/oval-solitaire-diamond-ring/02-three-quarter.webp", kind: "detail" },
-      { src: "/images/catalog/oval-solitaire-diamond-ring/03-profile.webp", kind: "detail" },
-      { src: "/images/catalog/oval-solitaire-diamond-ring/05-on-hand-lux.webp", kind: "on-body" },
-    ],
-    // Yellow gold opens on the 4 ct SKU shot and the 4 ct on-hand photo (also the grid hover image).
-    metalImages: Object.fromEntries(
-      Object.entries(
-        withMetalVideo(solitaireRingMetalImages("oval-solitaire-diamond-ring"), ["14k Yellow Gold", "18k Yellow Gold"], ringVideo("oval-solitaire-diamond-ring", "-yellow-gold", { x: 0.57, y: 0.52 })),
-      ).map(([metal, set]) => [
-        metal,
-        metal.includes("Yellow Gold")
-          ? [
-              { src: "/images/catalog/oval-solitaire-diamond-ring/01-sku-yellow-4ct.webp", kind: "detail" },
-              { src: "/images/catalog/oval-solitaire-diamond-ring/05-on-hand-yellow-4ct.webp", kind: "on-body" },
-              ...set,
-            ]
-          : set,
-      ]),
-    ) as Record<string, GalleryImage[]>,
+    images: OVAL_SOLITAIRE_IMAGES,
+    metalImages: OVAL_SOLITAIRE_METAL_IMAGES,
+    // Sold with a lab-grown diamond (the piece itself) or a moissanite centre stone (user, 2026-12-11).
+    stoneOptions: [{ name: "Lab-Grown Diamond", overrides: {} }, OVAL_MOISSANITE_OPTION],
     details: solitaireRingDetails("Oval"),
     materials: ["14K or 18K gold", "Lab-grown diamond, D–E color, IGI certified"],
     rank: 3,
@@ -1046,12 +1158,16 @@ const catalogItems: CatalogItem[] = [
   },
   {
     // PRODUCT 17 — first bracelet. Bracelets have three images: main, worn by a woman, worn by a man.
+    // Since 2026-12-11 it is the "Classic Tennis Bracelet", sold with lab-grown diamonds (the piece itself,
+    // in gold) or moissanite (CLASSIC_TENNIS_MOISSANITE_OPTION, in silver) chosen under Stone on the product
+    // page; the name deliberately names neither stone (user). The eyebrow and stone line say which is chosen.
     slug: "round-diamond-tennis-bracelet",
-    name: "Round Diamond Tennis Bracelet",
+    name: "Classic Tennis Bracelet",
     type: "Bracelets",
     stone: tennisStone("round lab-grown diamonds, each in a four-prong setting"),
     stoneGroup: "Diamond",
     ...TENNIS_OPTIONS,
+    stoneOptions: [{ name: "Lab-Grown Diamond", overrides: {} }, CLASSIC_TENNIS_MOISSANITE_OPTION],
     images: [
       { src: "/images/catalog/round-diamond-tennis-bracelet/01-sku.webp", kind: "sku" },
       // the main image also opens the product page gallery (no separate studio views)
@@ -3521,55 +3637,6 @@ const catalogItems: CatalogItem[] = [
     rank: 101,
     addedRank: -99,
   },
-  {
-    // PRODUCT 102 — classic tennis bracelet in 925 sterling silver with round lab-grown moissanite (user, 2026-12-10):
-    // the bracelet version of the Classic Moissanite Tennis Necklace, same stones and details.
-    // 01-main-v2 (user, 2026-12-10): generated with Sunburst, the round-diamond tennis bracelet's
-    // main shot as the camera-angle reference and the user's reference photo for the design; normalized to width 0.68.
-    slug: "classic-moissanite-tennis-bracelet",
-    name: "Classic Moissanite Tennis Bracelet",
-    price: MOISSANITE_BRACELET_STONE_PRICES["2 mm"], // lowest option — shown as "From $120"
-    saleExempt: true, // the entered prices are the selling prices: no sitewide discount, no strike-through (user, 2026-12-11)
-    type: "Bracelets",
-    shape: "Round",
-    stone: "A continuous line of round brilliant-cut lab-grown moissanite, D colour and VVS1 clarity, each stone in a four-prong setting, with a box clasp and safety catch, in 925 sterling silver. Choose the stone size, from 2 mm to 6.5 mm, and the length.",
-    stoneGroup: "Moissanite",
-    metal: "Sterling Silver",
-    metals: ["925 Sterling Silver"],
-    defaultMetal: "925 Sterling Silver",
-    carats: Object.keys(MOISSANITE_BRACELET_STONE_PRICES),
-    caratPrices: MOISSANITE_BRACELET_STONE_PRICES,
-    caratLabel: "Stone Size",
-    hideCaratTotal: true,
-    sizes: MOISSANITE_BRACELET_LENGTHS,
-    sizeSurcharges: MOISSANITE_BRACELET_LENGTH_SURCHARGES,
-    optionsNote: "Prices are for the 6 in length; each longer length adds $10.",
-    images: [
-      { src: "/images/catalog/classic-moissanite-tennis-bracelet/01-main-v2.webp", kind: "sku" },
-      { src: "/images/catalog/classic-moissanite-tennis-bracelet/01-main-v2.webp", kind: "detail" }, // opens the product-page gallery
-      // Three of the user's own on-body photos (2026-12-11), cropped to 4:5: at a laptop with a coffee, a pink knit
-      // sleeve close-up, and a sunlit forearm.
-      { src: "/images/catalog/classic-moissanite-tennis-bracelet/05-on-body-01.webp", kind: "on-body" },
-      { src: "/images/catalog/classic-moissanite-tennis-bracelet/05-on-body-02.webp", kind: "on-body" },
-      { src: "/images/catalog/classic-moissanite-tennis-bracelet/05-on-body-03.webp", kind: "on-body" },
-      // Stone-size comparison (2–5 mm strands) shared with the Classic Moissanite Tennis Necklace (user, 2026-12-11).
-      { src: "/images/catalog/classic-moissanite-tennis-necklace/03-width-chart.webp", kind: "detail" },
-    ],
-    details: [
-      "Round brilliant-cut lab-grown moissanite",
-      "D colour, VVS1 clarity",
-      "Diamond-like brilliance and sparkle",
-      "925 sterling silver",
-      "Waterproof, hypoallergenic and tarnish resistant",
-      "GRA-certified moissanite; certificate provided with purchase",
-      "Box clasp with safety catch",
-      "Stone size: 2 mm, 3 mm, 4 mm, 5 mm or 6.5 mm",
-      "Available in 6 in, 6.5 in, 7 in, 7.5 in, 8 in or 9 in",
-    ],
-    materials: ["925 sterling silver", "Lab-grown moissanite"],
-    rank: 102,
-    addedRank: -100,
-  },
 ];
 
 // Every piece set with lab-grown diamonds says so in its name, so it is never confused with the
@@ -3620,6 +3687,25 @@ export const onBodyImage = (item: CatalogItem) =>
   (item.defaultMetal && item.metalImages?.[item.defaultMetal]?.find((i) => i.kind === "on-body")?.src) ??
   item.images.find((i) => i.kind === "on-body")?.src;
 export const getCatalogItem = (slug: string) => catalog.find((i) => i.slug === slug);
+
+/** The piece as sold with the chosen centre stone; "" (nothing chosen yet) or an unknown name gives the piece itself. */
+export const withStone = (item: CatalogItem, stone: string): CatalogItem => {
+  const option = item.stoneOptions?.find((o) => o.name === stone);
+  return option ? { ...item, ...option.overrides, stoneOptions: item.stoneOptions } : item;
+};
+/** Every way the piece is sold: the piece itself, then each of its other stone options. */
+export const stoneVariantsOf = (item: CatalogItem): CatalogItem[] => [
+  item,
+  ...(item.stoneOptions ?? []).filter((o) => Object.keys(o.overrides).length).map((o) => withStone(item, o.name)),
+];
+/** The stone variant a bag line belongs to: the first whose metals, carats and sizes include the line's. */
+export const variantForOptions = (item: CatalogItem, metal: string, carat: string, size: string): CatalogItem =>
+  stoneVariantsOf(item).find(
+    (v) =>
+      v.metals.includes(metal) &&
+      (v.carats?.length ? v.carats.includes(carat) : carat === "") &&
+      (v.sizes?.length ? v.sizes.includes(size) : size === ""),
+  ) ?? item;
 
 export const formatUSD = (n: number) => `$${n.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
 // Price of a piece for the chosen metal / carat / size, following whichever option prices it.

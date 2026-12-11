@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useCart } from "@/context/CartContext";
-import { CARAT_LEAD_TIME, formatUSD, optionPrice, type CatalogItem } from "@/data/catalog";
+import { CARAT_LEAD_TIME, formatUSD, optionPrice, withStone, type CatalogItem } from "@/data/catalog";
 import { percentOffFor, salePrice, type Discount } from "@/data/promo";
 import { useMetal } from "./MetalContext";
 import ShapeSelector, { type ShapeOption } from "./ShapeSelector";
@@ -13,8 +13,9 @@ import NameQuote from "./NameQuote";
 import { trackEvent } from "@/components/Analytics";
 
 
-// Piece configurator: Shape (for pieces made in several stone shapes), Metal swatches, Carat Weight (lab-grown, every size made to
-// order), Ring Size, Bracelet Length or Chain Length, then ADD TO BAG. The bag line is one color / carat / size
+// Piece configurator: Shape (for pieces made in several stone shapes), Stone (for pieces sold with a choice of
+// centre stone: nothing is chosen at first, and the other options appear once it is), Metal swatches, Carat Weight
+// (lab-grown, every size made to order), Ring Size, Bracelet Length or Chain Length, then ADD TO BAG. The bag line is one color / carat / size
 // combination, or, for options listed in `sizePieces`, one line per piece. Until the piece has a price, ADD TO BAG stays off.
 
 // Display form of a metal name, e.g. "14k Yellow Gold" -> "14K Yellow Gold".
@@ -30,12 +31,24 @@ const swatchFor = (name: string) => {
   return "#d9d6d1"; // unconfirmed / placeholder option
 };
 
-export default function ProductPurchase({ item, shapes = [] }: { item: CatalogItem; shapes?: ShapeOption[] }) {
+export default function ProductPurchase({ item: base, shapes = [] }: { item: CatalogItem; shapes?: ShapeOption[] }) {
   // Option, summary and button prices show the sale price (the catalogue keeps the original).
   const offer = (usd: number, percentOff: Discount) => salePrice(usd, percentOff);
   const formatSale = (item: CatalogItem, usd: number, carat?: string) => formatUSD(offer(usd, percentOffFor(item, carat)));
   const { addItem } = useCart();
-  const { metal, setMetal, size, setSize, carat: chosenCarat, setCarat } = useMetal();
+  const { metal, setMetal, size, setSize, carat: chosenCarat, setCarat, stone, setStone } = useMetal();
+  // The piece as sold with the chosen stone (the piece itself until one is chosen).
+  const item = withStone(base, stone);
+  const stoneOptions = base.stoneOptions ?? [];
+  const needsStone = stoneOptions.length > 0 && !stone;
+  // Choosing a stone resets the options to that stone's own (its metals, carats and sizes differ).
+  const chooseStone = (name: string) => {
+    const v = withStone(base, name);
+    setStone(name);
+    if (!v.metals.includes(metal)) setMetal(v.defaultMetal ?? v.metals[0] ?? "");
+    setCarat("");
+    setSize("");
+  };
   const carat = chosenCarat || item.carats?.[0] || "";
   // Optional chain add-on (pendants sold without a chain): its own bag line, never sold alone.
   const chain = item.chainAddOn;
@@ -50,7 +63,7 @@ export default function ProductPurchase({ item, shapes = [] }: { item: CatalogIt
   const unitPrice = optionPrice(item, metal, carat, size);
   const needsInitial = !!item.initials?.length;
   const ready =
-    item.price !== null && (!needsSize || !!size) && (!needsInitial || !!initial) && (!withChain || !!chainLength);
+    !needsStone && item.price !== null && (!needsSize || !!size) && (!needsInitial || !!initial) && (!withChain || !!chainLength);
 
   const add = () => {
     if (!ready || unitPrice === null) return;
@@ -116,9 +129,10 @@ export default function ProductPurchase({ item, shapes = [] }: { item: CatalogIt
   // Engagement settings are not sold from the product page: the diamond, carat and size
   // are chosen in Design Your Ring, which ends in a quote request. Settings that have their own
   // metal + carat prices (the solitaires) are sold here directly instead.
-  const setting = item.metalCaratPrices ? undefined : settingForSlug(item.slug);
+  const setting = item.metalCaratPrices || item.caratPrices ? undefined : settingForSlug(item.slug);
   const hasCarats = !setting && !!item.carats?.length;
   const caratPriced = !!(item.caratPrices || item.metalCaratPrices);
+  const centreStone = item.stoneGroup === "Diamond" ? "Center Diamond" : "Center Stone";
   const sizeLabel =
     item.sizeLabel ??
     (item.type === "Bracelets" ? "Bracelet Length" : item.type === "Necklaces" ? "Chain Length" : "Ring Size");
@@ -131,7 +145,39 @@ export default function ProductPurchase({ item, shapes = [] }: { item: CatalogIt
     <div className="mt-4 border-t border-[#1d1d1f]/15">
       {shapes.length > 1 && item.shape && <ShapeSelector current={item.shape} options={shapes} />}
 
-      {item.metals.length > 0 && (
+      {stoneOptions.length > 0 && (
+        <div className="border-b border-[#1d1d1f]/15 py-3">
+          <div className="flex items-baseline justify-between gap-4">
+            <p className="text-[13px] font-medium uppercase leading-tight tracking-[0.18em]">Stone</p>
+            <p className="text-[15px] leading-tight" aria-live="polite">
+              {stone || "Select a stone"}
+            </p>
+          </div>
+          <div role="radiogroup" aria-label="Center stone" className="mt-2.5 grid grid-cols-2 gap-2">
+            {stoneOptions.map((o) => {
+              const v = withStone(base, o.name);
+              const from = v.price === null ? null : offer(v.price, percentOffFor(v, v.carats?.[0]));
+              return (
+                <button
+                  key={o.name}
+                  type="button"
+                  role="radio"
+                  aria-checked={stone === o.name}
+                  onClick={() => chooseStone(o.name)}
+                  className={`border px-3 py-2.5 text-left transition-colors ${
+                    stone === o.name ? "border-[#8a7358] bg-[#f6f6f1]" : "border-[#1d1d1f]/15 hover:border-[#1d1d1f]/60"
+                  }`}
+                >
+                  <span className="block text-[15px] leading-tight">{o.name}</span>
+                  {from !== null && <span className="mt-1 block text-[13px] leading-tight text-[#1d1d1f]/60">From {formatUSD(from)}</span>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {!needsStone && item.metals.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-[#1d1d1f]/15 py-3">
           <div>
             <p className="text-[13px] font-medium uppercase leading-tight tracking-[0.18em]">Metal</p>
@@ -207,13 +253,13 @@ export default function ProductPurchase({ item, shapes = [] }: { item: CatalogIt
           </div>
         </div>
       )}
-      {(hasCarats || needsSize) && (
+      {!needsStone && (hasCarats || needsSize) && (
         <div className="grid grid-cols-2 gap-3 border-b border-[#1d1d1f]/15 py-3">
           {hasCarats && (
             <div className={needsSize && !stacked ? "" : "col-span-2"}>
-              <p className="mb-1.5 text-[15px] leading-tight">{item.caratLabel ?? (caratPriced ? "Center Diamond" : "Carat Weight")}</p>
+              <p className="mb-1.5 text-[15px] leading-tight">{item.caratLabel ?? (caratPriced ? centreStone : "Carat Weight")}</p>
               <Listbox
-                label={item.caratLabel ?? (caratPriced ? "Center diamond carat weight" : "Carat weight")}
+                label={item.caratLabel ?? (caratPriced ? `${centreStone} carat weight` : "Carat weight")}
                 value={carat}
                 options={item.carats!}
                 note={caratPriced ? (o) => formatSale(item, optionPrice(item, metal, o, size) ?? 0, o) : CARAT_LEAD_TIME}
@@ -322,7 +368,9 @@ export default function ProductPurchase({ item, shapes = [] }: { item: CatalogIt
         disabled={!ready}
         className="mt-3 h-11 w-full bg-[#8a7358] text-[14px] font-medium uppercase tracking-[0.2em] text-white transition-colors hover:bg-[#75604a] disabled:cursor-not-allowed disabled:bg-[#8a7358]/45"
       >
-        {added
+        {needsStone
+          ? "Choose a Stone"
+          : added
           ? "Added to Bag"
           : chain && withChain && unitPrice !== null
             ? `Add to Bag — ${formatUSD(offer(unitPrice, percentOffFor(item, carat)) + offer(chain.price, percentOffFor(item)))}`

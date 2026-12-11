@@ -5,7 +5,7 @@
 // Stripe checkout route, so the maths lives in one place. Catalogue prices stay the original
 // prices; the sale is applied on top. Sale prices are rounded down to whole dollars.
 
-import { getCatalogItem } from "./catalog";
+import { getCatalogItem, variantForOptions } from "./catalog";
 
 export const LAUNCH_SALE = {
   percentOff: 10,
@@ -30,7 +30,10 @@ export function percentOffFor(item?: SaleTerms | null, carat?: string): Discount
  *  "<slug>|chain|…", "<slug>|<piece>", or an older product id). */
 export function percentOffForLine(lineId: string): Discount {
   const parts = lineId.split("|");
-  return percentOffFor(getCatalogItem(parts[0]), parts.length === 5 ? parts[3] : undefined);
+  const item = getCatalogItem(parts[0]);
+  // A piece sold with a choice of stone: the line's metal / carat / size say which stone it is.
+  if (item && parts.length === 5) return percentOffFor(variantForOptions(item, parts[2], parts[3], parts[4]), parts[3]);
+  return percentOffFor(item);
 }
 
 /** Sale price in whole dollars for an original price in dollars. */
