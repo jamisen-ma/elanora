@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
 import { promises as fs } from "fs";
 import path from "path";
+import { INSTAGRAM_URL, TIKTOK_URL } from "@/lib/site";
 
 // Gmail SMTP transporter — uses your own Gmail account
 const transporter = process.env.GMAIL_APP_PASSWORD
@@ -122,8 +123,11 @@ function buildWelcomeEmail(): string {
           <!-- CTA Button -->
           <tr>
             <td style="padding:0 40px 40px;text-align:center;">
-              <a href="https://www.instagram.com/elanorajewelry_2024/" style="display:inline-block;background-color:#1a1a1a;color:#ffffff;text-decoration:none;font-size:12px;letter-spacing:0.15em;text-transform:uppercase;padding:14px 32px;">
-                Follow Us on Instagram
+              <a href="${INSTAGRAM_URL}" style="display:inline-block;background-color:#1a1a1a;color:#ffffff;text-decoration:none;font-size:12px;letter-spacing:0.15em;text-transform:uppercase;padding:14px 28px;margin:4px;">
+                Follow on Instagram
+              </a>
+              <a href="${TIKTOK_URL}" style="display:inline-block;background-color:#1a1a1a;color:#ffffff;text-decoration:none;font-size:12px;letter-spacing:0.15em;text-transform:uppercase;padding:14px 28px;margin:4px;">
+                Follow on TikTok
               </a>
             </td>
           </tr>

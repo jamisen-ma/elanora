@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { INSTAGRAM_URL, TIKTOK_URL } from "@/lib/site";
 import FooterSignup from "./FooterSignup";
 
 // Light footer: four link groups and an email signup on warm ivory.
@@ -39,8 +40,8 @@ const groups: { title: string; links: { label: string; href: string; external?: 
   {
     title: "Follow",
     links: [
-      { label: "Instagram", href: "https://www.instagram.com/elanorajewelry_2024/", external: true },
-      { label: "TikTok", href: "#", external: true },
+      { label: "Instagram", href: INSTAGRAM_URL, external: true },
+      { label: "TikTok", href: TIKTOK_URL, external: true },
     ],
   },
 ];

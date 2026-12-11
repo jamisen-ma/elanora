@@ -1,6 +1,6 @@
 import type { OrderRecord } from "@/lib/orders";
 import { SALE_POLICY } from "@/data/customOrderPolicy";
-import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { INSTAGRAM_URL, SITE_NAME, SITE_URL, TIKTOK_URL } from "@/lib/site";
 import { STORE_EMAIL } from "@/lib/mail";
 
 // The order confirmation a customer receives right after paying: what they bought, what they
@@ -190,6 +190,11 @@ export function orderConfirmationEmail(order: OrderRecord, customer: OrderCustom
                 <a href="${SITE_URL}" style="color:#6b6360;text-decoration:none;">${SITE_URL.replace(/^https?:\/\//, "")}</a>
                 ${STORE_EMAIL ? ` &middot; <a href="mailto:${STORE_EMAIL}" style="color:#6b6360;text-decoration:none;">${STORE_EMAIL}</a>` : ""}
               </p>
+              <p style="margin:0 0 12px;font-size:11px;letter-spacing:0.15em;text-transform:uppercase;">
+                <a href="${INSTAGRAM_URL}" style="color:#b8976b;text-decoration:none;">Instagram</a>
+                &nbsp;&middot;&nbsp;
+                <a href="${TIKTOK_URL}" style="color:#b8976b;text-decoration:none;">TikTok</a>
+              </p>
               <p style="margin:0;font-size:10px;color:#a09890;">
                 &copy; ${new Date().getFullYear()} ${SITE_NAME}. All rights reserved.
               </p>
@@ -223,6 +228,7 @@ export function orderConfirmationEmail(order: OrderRecord, customer: OrderCustom
     "",
     SALE_POLICY.noReturns,
     `Questions? Just reply to this email. Track your order: ${SITE_URL}/track-order`,
+    `Instagram: ${INSTAGRAM_URL} · TikTok: ${TIKTOK_URL}`,
   ]
     .filter((l): l is string => l !== null)
     .join("\n");
