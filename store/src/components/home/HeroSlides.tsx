@@ -31,7 +31,7 @@ export interface HeroSlide {
 
 const INTERVAL = 6000;
 
-export default function HeroSlides({ slides }: { slides: HeroSlide[] }) {
+export default function HeroSlides({ slides, fades = true }: { slides: HeroSlide[]; /** dark fades at the top and bottom (below lg) for white chrome and copy; off for light photos with no copy */ fades?: boolean }) {
   const [active, setActive] = useState(0);
   const [auto, setAuto] = useState(false);
 
@@ -84,17 +84,21 @@ export default function HeroSlides({ slides }: { slides: HeroSlide[] }) {
         ))}
       </HeroParallax>
 
-      {/* Below lg: soft dark fade at the top so the white logo and icons read on any photo */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-[linear-gradient(180deg,rgba(0,0,0,0.32)_0%,rgba(0,0,0,0)_100%)] lg:hidden"
-      />
+      {fades && (
+        <>
+          {/* Below lg: soft dark fade at the top so the white logo and icons read on any photo */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-[linear-gradient(180deg,rgba(0,0,0,0.32)_0%,rgba(0,0,0,0)_100%)] lg:hidden"
+          />
 
-      {/* Below lg: soft dark fade at the bottom so the white copy reads on any photo */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[30%] bg-[linear-gradient(0deg,rgba(0,0,0,0.38)_0%,rgba(0,0,0,0.12)_55%,rgba(0,0,0,0)_100%)] lg:hidden"
-      />
+          {/* Below lg: soft dark fade at the bottom so the white copy reads on any photo */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-[30%] bg-[linear-gradient(0deg,rgba(0,0,0,0.38)_0%,rgba(0,0,0,0.12)_55%,rgba(0,0,0,0)_100%)] lg:hidden"
+          />
+        </>
+      )}
 
       {/* lg+: each slide's headline, line and Explore in the empty wall on the left, cross-fading
           with the photo. All slides share one grid cell so the block never changes height. */}

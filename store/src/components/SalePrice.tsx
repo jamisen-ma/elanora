@@ -7,6 +7,8 @@ import { percentOffFor, salePrice, type Discount } from "@/data/promo";
 // then a small "10% OFF" tag (or the series' own discount), all in the site sans (Optima). Shown to
 // every visitor (the sale code was dropped on 2026-11-27).
 export function SalePrice({ usd, percentOff = percentOffFor() }: { usd: number; percentOff?: Discount }) {
+  // Pieces outside the sale (saleExempt) show their plain price: no strike-through, no tag.
+  if (percentOff === 0) return <span className="font-sans tracking-normal">{formatUSD(usd)}</span>;
   return (
     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 font-sans tracking-normal">
       <span className="text-[1.1em] font-normal text-[#9a4a2b]">

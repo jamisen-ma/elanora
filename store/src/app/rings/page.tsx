@@ -12,7 +12,7 @@ export const metadata = {
 // First screen (user, 2026-11-11): a classic staple, a piece with a distinctive design, an easier price
 // point and a visually striking piece, in that order; the rest follow newest first.
 const LEAD = [
-  "radiant-solitaire-diamond-ring",
+  "oval-solitaire-diamond-ring", // yellow gold 4 ct oval card (user, 2026-12-10; was the radiant)
   "snowflake-cluster-diamond-ring",
   "pearl-chevron-diamond-ring",
   "yellow-pear-halo-diamond-ring",

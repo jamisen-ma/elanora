@@ -68,8 +68,9 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     { title: "Materials", body: <List lines={item.materials} /> },
     {
       title: "Made to Order",
-      // Shared by every product page (current and future).
-      body: <p>Every Wells Diamonds piece is made to order: we start making it after you order. {SALE_POLICY.production} {SALE_POLICY.certificate} {SALE_POLICY.preview}</p>,
+      // Shared by every product page (current and future). The IGI line is about diamonds, so pieces
+      // with another stone (moissanite, pearl) leave it out.
+      body: <p>Every Wells Diamonds piece is made to order: we start making it after you order. {SALE_POLICY.production} {item.stoneGroup === "Diamond" ? `${SALE_POLICY.certificate} ` : ""}{SALE_POLICY.preview}</p>,
     },
     {
       title: "Shipping",
@@ -107,7 +108,10 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     },
   ];
 
-  const eyebrow = item.shape ? `${item.shape} diamond` : item.type;
+  // "Round lab-grown diamond" / "Round moissanite": the stone group names the stone; diamonds always
+  // say lab-grown, so they are never confused with the moissanite pieces (user, 2026-12-10).
+  const stoneWord = item.stoneGroup === "Diamond" ? "lab-grown diamond" : item.stoneGroup.toLowerCase();
+  const eyebrow = item.shape ? `${item.shape} ${stoneWord}` : item.type;
   const shapes = shapeVariants(item).map((v) => ({ shape: v.shape!, href: productHref(v) }));
 
   return (

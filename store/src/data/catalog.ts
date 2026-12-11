@@ -59,6 +59,11 @@ export interface CatalogItem {
   type: JewelryType; // primary jewelry category (Rings / Bracelets / Necklaces / Earrings)
   collections?: CollectionId[]; // curated collections the piece also belongs to
   shapeGroup?: string; // pieces that are the same design in different stone shapes (Shape selector on the product page)
+  // A shape group shows as a single card in the grids (user, 2026-12-10): every ring group (the piece
+  // marked shapeLead, otherwise the group's lowest `rank`) and any other group with a piece marked
+  // shapeLead (e.g. the halo studs: marquise only). The other shapes stay reachable via the Shape
+  // selector and appear in the grid only when their shape is chosen in the Diamond Shape filter.
+  shapeLead?: boolean;
   stone: string; // stone information line
   shape?: string; // diamond shape tag for the Diamond Shape filter, e.g. "Oval"
   stoneGroup: string; // filter group, e.g. "Diamond"
@@ -106,6 +111,8 @@ export interface CatalogItem {
   caratSalePercentOff?: Record<string, number>;
   /** fixed dollars off every price of the piece instead of a percentage, so the sale price lands on an exact figure (see data/promo.ts) */
   saleUsdOff?: number;
+  /** sold at its listed prices: no sitewide discount, no struck-through price (see data/promo.ts) */
+  saleExempt?: boolean;
   /** what one unit of the price buys, shown beside the price and in the bag, e.g. "single earring" */
   priceUnit?: string;
   hideInShop?: boolean; // left off the shop / category listings; the product page stays reachable via its Shape selector
@@ -136,6 +143,12 @@ const ringMetalImages = (slug: string, v = ""): Record<string, GalleryImage[]> =
 // Standard US ring sizes, 3 to 10 in half sizes — used by every ring.
 const RING_SIZES = ["3", "3.5", "4", "4.5", "5", "5.5", "6", "6.5", "7", "7.5", "8", "8.5", "9", "9.5", "10"].map((s) => `US ${s}`);
 const BRACELET_LENGTHS = ["6 in", "6.5 in", "7 in", "7.5 in"]; // [Lengths offered — to be confirmed]
+// Classic Moissanite Tennis Bracelet (user, 2026-12-11): stone sizes 2 / 3 / 4 / 5 / 6.5 mm list-priced
+// $120 / $139 / $179 / $219 / $269 at 6 in; lengths 6 in to 9 in, each step up the length list adds $10.
+// These are the selling prices: the piece is outside the sitewide sale (saleExempt), nothing is taken off.
+const MOISSANITE_BRACELET_LENGTHS = ["6 in", "6.5 in", "7 in", "7.5 in", "8 in", "9 in"];
+const MOISSANITE_BRACELET_LENGTH_SURCHARGES = Object.fromEntries(MOISSANITE_BRACELET_LENGTHS.map((l, n) => [l, n * 10]));
+const MOISSANITE_BRACELET_STONE_PRICES: Record<string, number> = { "2 mm": 120, "3 mm": 139, "4 mm": 179, "5 mm": 219, "6.5 mm": 269 };
 
 // Round Diamond Tennis Bracelet (user, 2026-11-07): 14K or 18K gold, approx. 0.05 ct round
 // diamonds. Lengths run from 5.5 in through 7.5 in, in 0.25 in steps.
@@ -521,7 +534,20 @@ const threeStoneNecklaceDetails = (color: string) => [
   "Price may vary slightly with the current gold price",
 ];
 
-export const catalog: CatalogItem[] = [
+// Classic moissanite tennis necklace (user, 2026-12-10): priced by strand width, 20% off during the sale.
+// The sale prices must land exactly on $399 / $479 / $598 / $769 (2 / 3 / 4 / 5 mm), so the list prices
+// are chosen so floor(list × 0.8) gives those figures. Lengths 45 / 50 / 55 cm: each extra 5 cm adds 5%.
+const MOISSANITE_TENNIS_WIDTHS = ["2 mm", "3 mm", "4 mm", "5 mm"];
+const MOISSANITE_TENNIS_PRICES: Record<string, number> = { "2 mm": 499, "3 mm": 599, "4 mm": 748, "5 mm": 962 };
+const MOISSANITE_TENNIS_LENGTHS = ["45 cm", "50 cm", "55 cm"];
+const MOISSANITE_TENNIS_LENGTH_SURCHARGES = Object.fromEntries(
+  MOISSANITE_TENNIS_WIDTHS.map((w) => [
+    w,
+    Object.fromEntries(MOISSANITE_TENNIS_LENGTHS.map((l, step) => [l, Math.round(MOISSANITE_TENNIS_PRICES[w] * 0.05) * step])),
+  ]),
+);
+
+const catalogItems: CatalogItem[] = [
   {
     // PRODUCT 01
     slug: "oval-three-stone-diamond-ring",
@@ -605,21 +631,37 @@ export const catalog: CatalogItem[] = [
     collections: ["engagement-bridal"],
     shapeGroup: "solitaire-diamond-ring",
     shape: "Oval",
+    // The one solitaire ring card in the grids: a yellow gold 4 ct oval (user, 2026-12-10; was the radiant).
+    shapeLead: true,
     stone: "Oval diamond solitaire in four claws. Lab-grown, D–E color, IGI certified, from 1 ct.",
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
     saleUsdOff: SOLITAIRE_RING_SALE_USD_OFF, // fixed $200 off, so 14K 1 ct is exactly $799 (user, 2026-12-06)
-    defaultMetal: "14k White Gold",
+    defaultMetal: "14k Yellow Gold", // matches the yellow gold grid SKU, so the page opens on yellow gold
     sizes: RING_SIZES,
     carats: CARATS,
     images: [
-      { src: "/images/catalog/oval-solitaire-diamond-ring/01-sku-v3.webp", kind: "sku" },
+      { src: "/images/catalog/oval-solitaire-diamond-ring/01-sku-yellow-4ct.webp", kind: "sku" },
       { src: "/images/catalog/oval-solitaire-diamond-ring/02-three-quarter.webp", kind: "detail" },
       { src: "/images/catalog/oval-solitaire-diamond-ring/03-profile.webp", kind: "detail" },
       { src: "/images/catalog/oval-solitaire-diamond-ring/05-on-hand-lux.webp", kind: "on-body" },
     ],
-    metalImages: withMetalVideo(solitaireRingMetalImages("oval-solitaire-diamond-ring"), ["14k Yellow Gold", "18k Yellow Gold"], ringVideo("oval-solitaire-diamond-ring", "-yellow-gold", { x: 0.57, y: 0.52 })),
+    // Yellow gold opens on the 4 ct SKU shot and the 4 ct on-hand photo (also the grid hover image).
+    metalImages: Object.fromEntries(
+      Object.entries(
+        withMetalVideo(solitaireRingMetalImages("oval-solitaire-diamond-ring"), ["14k Yellow Gold", "18k Yellow Gold"], ringVideo("oval-solitaire-diamond-ring", "-yellow-gold", { x: 0.57, y: 0.52 })),
+      ).map(([metal, set]) => [
+        metal,
+        metal.includes("Yellow Gold")
+          ? [
+              { src: "/images/catalog/oval-solitaire-diamond-ring/01-sku-yellow-4ct.webp", kind: "detail" },
+              { src: "/images/catalog/oval-solitaire-diamond-ring/05-on-hand-yellow-4ct.webp", kind: "on-body" },
+              ...set,
+            ]
+          : set,
+      ]),
+    ) as Record<string, GalleryImage[]>,
     details: solitaireRingDetails("Oval"),
     materials: ["14K or 18K gold", "Lab-grown diamond, D–E color, IGI certified"],
     rank: 3,
@@ -888,6 +930,7 @@ export const catalog: CatalogItem[] = [
     collections: ["engagement-bridal"],
     shapeGroup: "halo-diamond-ring",
     shape: "Pear",
+    shapeLead: true, // the one halo ring card in the grids (on the Rings page's first screen, user 2026-11-11)
     stone: "Yellow pear-shaped diamond in yellow gold claws with a white diamond halo, on a diamond-set band. Lab-grown, center stone from 1 ct (fancy yellow, VVS2, IGI), approx. 0.40 ct side stones.",
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
@@ -1103,6 +1146,7 @@ export const catalog: CatalogItem[] = [
     name: "Round Solitaire Diamond Necklace",
     price: SOLITAIRE_PENDANT_CARAT_PRICES["Approx. 0.5 ct"], // lowest carat option — shown as "From $539"
     type: "Necklaces",
+    shapeLead: true, // grid card for the solitaire pendants (user, 2026-12-10); other shapes via the Shape picker
     shapeGroup: "solitaire-diamond-necklace",
     shape: "Round",
     stone: "Round brilliant lab-grown diamond in four claws, crafted in 14K gold and sold as the pendant; add a matching 14K gold chain if you like.",
@@ -1161,30 +1205,48 @@ export const catalog: CatalogItem[] = [
     addedRank: -18,
   },
   {
-    // PRODUCT 22 — same pendant as 019, pear stone
+    // PRODUCT 22 — same pendant as 019, pear stone. Shown as the yellow gold SKU since 2026-12-10
+    // (grid shot and product page open on 14K yellow gold; white and rose gold stay available).
     slug: "pear-solitaire-diamond-necklace",
     name: "Pear-Shaped Solitaire Diamond Necklace",
     price: SOLITAIRE_PENDANT_CARAT_PRICES["Approx. 0.5 ct"], // lowest carat option — shown as "From $539"
     type: "Necklaces",
+    shapeLead: true, // second grid card for the solitaire pendants, in yellow gold (user, 2026-12-10)
     shapeGroup: "solitaire-diamond-necklace",
     shape: "Pear",
     stone: "Pear-shaped lab-grown diamond in three claws, crafted in 14K gold and sold as the pendant; add a matching 14K gold chain if you like.",
     stoneGroup: "Diamond",
     metals: HALO_PENDANT_METALS, // 14K gold only
-    defaultMetal: "14k White Gold",
+    defaultMetal: "14k Yellow Gold", // main SKU photo is yellow gold; `images` below is the white-metal set
     carats: SOLITAIRE_PENDANT_CARATS,
     caratPrices: SOLITAIRE_PENDANT_CARAT_PRICES,
     salePercentOff: 15, // 15% off during the limited-time sale instead of the sitewide 10%
     chainAddOn: HALO_PENDANT_CHAIN, // the chain is never sold on its own
-    images: sharedOnBody(necklaceImages("pear-solitaire-diamond-necklace"), "/images/catalog/pear-solitaire-diamond-necklace/05-on-body-v2.webp"),
-    metalImages: sharedOnBodyMetals(necklaceMetalImages("pear-solitaire-diamond-necklace"), "/images/catalog/pear-solitaire-diamond-necklace/05-on-body-v2.webp"),
+    // Pear hangs point-up (user, 2026-12-10): the -v2 product shots are the flipped pendant, and the
+    // on-body photo (05-on-body-v3, white background, point up) is shared by every metal.
+    images: [
+      { src: "/images/catalog/pear-solitaire-diamond-necklace/01-main-yellow-gold-v2.webp", kind: "sku" },
+      { src: "/images/catalog/pear-solitaire-diamond-necklace/01-main-page-v2.webp", kind: "detail" },
+      { src: "/images/catalog/pear-solitaire-diamond-necklace/02-detail-v2.webp", kind: "detail" },
+      { src: "/images/catalog/pear-solitaire-diamond-necklace/05-on-body-v3.webp", kind: "on-body" },
+    ],
+    metalImages: Object.fromEntries(
+      (["yellow-gold", "rose-gold"] as const).map((tone) => [
+        tone === "yellow-gold" ? "14k Yellow Gold" : "14k Rose Gold",
+        [
+          { src: `/images/catalog/pear-solitaire-diamond-necklace/01-main-page-${tone}-v2.webp`, kind: "detail" },
+          { src: `/images/catalog/pear-solitaire-diamond-necklace/02-detail-${tone}-v2.webp`, kind: "detail" },
+          { src: "/images/catalog/pear-solitaire-diamond-necklace/05-on-body-v3.webp", kind: "on-body" },
+        ] as GalleryImage[],
+      ]),
+    ),
     details: solitairePendantDetails("Pear-shaped"),
     materials: ["14K gold", "Lab-grown diamond"],
     rank: 22,
     addedRank: -19,
   },
   {
-    // PRODUCT 23 — same pendant as 019, heart stone
+    // PRODUCT 23 — same pendant as 019, heart stone (on-body v3: white background, user 2026-12-10)
     slug: "heart-solitaire-diamond-necklace",
     name: "Heart-Shaped Solitaire Diamond Necklace",
     price: SOLITAIRE_PENDANT_CARAT_PRICES["Approx. 0.5 ct"], // lowest carat option — shown as "From $539"
@@ -1199,8 +1261,8 @@ export const catalog: CatalogItem[] = [
     caratPrices: SOLITAIRE_PENDANT_CARAT_PRICES,
     salePercentOff: 15, // 15% off during the limited-time sale instead of the sitewide 10%
     chainAddOn: HALO_PENDANT_CHAIN, // the chain is never sold on its own
-    images: sharedOnBody(necklaceImages("heart-solitaire-diamond-necklace"), "/images/catalog/heart-solitaire-diamond-necklace/05-on-body-v2.webp"),
-    metalImages: sharedOnBodyMetals(necklaceMetalImages("heart-solitaire-diamond-necklace"), "/images/catalog/heart-solitaire-diamond-necklace/05-on-body-v2.webp"),
+    images: sharedOnBody(necklaceImages("heart-solitaire-diamond-necklace"), "/images/catalog/heart-solitaire-diamond-necklace/05-on-body-v3.webp"),
+    metalImages: sharedOnBodyMetals(necklaceMetalImages("heart-solitaire-diamond-necklace"), "/images/catalog/heart-solitaire-diamond-necklace/05-on-body-v3.webp"),
     details: solitairePendantDetails("Heart-shaped"),
     materials: ["14K gold", "Lab-grown diamond"],
     rank: 23,
@@ -1527,6 +1589,7 @@ export const catalog: CatalogItem[] = [
     type: "Earrings",
     shape: "Marquise",
     shapeGroup: "halo-diamond-studs",
+    shapeLead: true, // the one halo stud card in the grids: marquise only (user, 2026-12-10)
     stone: "Marquise diamonds held at both points, each framed by a pointed marquise halo of round diamonds. Sold as a pair. [Color, clarity — to be provided]",
     stoneGroup: "Diamond",
     ...HALO_STUD_OPTIONS,
@@ -1624,39 +1687,6 @@ export const catalog: CatalogItem[] = [
     materials: ["14K or 18K gold", "Lab-grown diamonds"],
     rank: 88,
     addedRank: -86,
-  },
-  {
-    // PRODUCT 38 — yellow-centre version of the pear halo studs
-    slug: "yellow-pear-halo-diamond-stud-earrings",
-    name: "Yellow Pear Halo Diamond Stud Earrings",
-    type: "Earrings",
-    shape: "Pear",
-    stone: "Canary yellow pear-shaped diamonds in yellow gold claws, each framed by a teardrop halo of white round diamonds. Sold as a pair. [Color, clarity — to be provided]",
-    stoneGroup: "Diamond",
-    ...HALO_STUD_OPTIONS,
-    // One on-ear photo for every metal (gold variants change only the main shot).
-    images: sharedOnBody(earringImages("yellow-pear-halo-diamond-stud-earrings"), "/images/catalog/yellow-pear-halo-diamond-stud-earrings/05-on-ear-v5.webp"),
-    metalImages: sharedOnBodyMetals(haloStudMetalImages("yellow-pear-halo-diamond-stud-earrings"), "/images/catalog/yellow-pear-halo-diamond-stud-earrings/05-on-ear-v5.webp"),
-    details: haloStudDetails("Yellow pear-shaped"),
-    materials: ["14K or 18K gold", "Lab-grown diamonds"],
-    rank: 38,
-    addedRank: -35,
-  },
-  {
-    // PRODUCT 39 — yellow-centre version of the heart halo studs
-    slug: "yellow-heart-halo-diamond-stud-earrings",
-    name: "Yellow Heart Halo Diamond Stud Earrings",
-    type: "Earrings",
-    shape: "Heart",
-    stone: "Canary yellow heart-shaped diamonds in yellow gold claws, each framed by a heart-shaped halo of white round diamonds. Sold as a pair. [Color, clarity — to be provided]",
-    stoneGroup: "Diamond",
-    ...HALO_STUD_OPTIONS,
-    images: earringImages("yellow-heart-halo-diamond-stud-earrings"),
-    metalImages: haloStudMetalImages("yellow-heart-halo-diamond-stud-earrings"),
-    details: haloStudDetails("Yellow heart-shaped"),
-    materials: ["14K or 18K gold", "Lab-grown diamonds"],
-    rank: 39,
-    addedRank: -36,
   },
   {
     // PRODUCT 95 — pink-centre version of the heart halo studs (2026-11-08); white metal only
@@ -1925,6 +1955,7 @@ export const catalog: CatalogItem[] = [
     name: "Round Halo Diamond Necklace",
     price: HALO_PENDANT_BASE, // lowest carat option — shown as "From $799"
     type: "Necklaces",
+    shapeLead: true, // grid card for the halo pendants (user, 2026-12-10); other shapes via the Shape picker
     shapeGroup: "halo-diamond-necklace",
     shape: "Round",
     stone: "A round-cut lab-grown diamond in four claws, framed by a halo of round diamonds and hung from a pavé diamond bail. Crafted in 14K gold and sold as the pendant; add a matching 14K gold chain if you like.",
@@ -3408,7 +3439,149 @@ export const catalog: CatalogItem[] = [
     rank: 94,
     addedRank: -92,
   },
+  {
+    // PRODUCT 100 — classic tennis necklace in 925 sterling silver with round lab-grown moissanite (user, 2026-12-10)
+    slug: "classic-moissanite-tennis-necklace",
+    name: "Classic Moissanite Tennis Necklace",
+    price: MOISSANITE_TENNIS_PRICES["2 mm"], // lowest width — shown as "From $399" on sale
+    type: "Necklaces",
+    shape: "Round",
+    stone: "A continuous line of round brilliant-cut lab-grown moissanite, D colour and VVS1 clarity, each stone in a four-prong setting, in 925 sterling silver. Choose a 2, 3, 4 or 5 mm strand.",
+    stoneGroup: "Moissanite",
+    metals: ["925 Sterling Silver"],
+    defaultMetal: "925 Sterling Silver",
+    carats: MOISSANITE_TENNIS_WIDTHS,
+    caratLabel: "Width",
+    caratPrices: MOISSANITE_TENNIS_PRICES,
+    hideCaratTotal: true,
+    sizes: MOISSANITE_TENNIS_LENGTHS,
+    caratSizeSurcharges: MOISSANITE_TENNIS_LENGTH_SURCHARGES,
+    optionsNote: "Each extra 5 cm of length adds 5% to the price.",
+    salePercentOff: 20, // 20% off during the limited-time sale instead of the sitewide 10%
+    images: [
+      { src: "/images/catalog/classic-moissanite-tennis-necklace/01-main.webp", kind: "sku" },
+      { src: "/images/catalog/classic-moissanite-tennis-necklace/01-main-page.webp", kind: "detail" },
+      { src: "/images/catalog/classic-moissanite-tennis-necklace/02-detail.webp", kind: "detail" },
+      // Two on-body shots (2026-12-10): black tank selfie edited from the user's photo; layered strands re-shot in the
+      // user's close-up reference mood (camel fur, deeper skin, no hard shadow — the reference itself was blocked by moderation), then colour-graded in
+      // post to the reference's warm, soft film look (LAB skin-tone transfer + highlight bloom + fine grain, 2026-12-11).
+      { src: "/images/catalog/classic-moissanite-tennis-necklace/05-on-body-v2.webp", kind: "on-body" },
+      { src: "/images/catalog/classic-moissanite-tennis-necklace/06-on-body-layered-v4.webp", kind: "on-body" },
+      // Width comparison chart (2–5 mm strands) from the user, background changed to pale pink (2026-12-10).
+      { src: "/images/catalog/classic-moissanite-tennis-necklace/03-width-chart.webp", kind: "detail" },
+    ],
+    details: [
+      "Round brilliant-cut lab-grown moissanite",
+      "D colour, VVS1 clarity",
+      "Diamond-like brilliance and sparkle",
+      "925 sterling silver",
+      "Waterproof, hypoallergenic and tarnish resistant",
+      "GRA-certified moissanite; certificate provided with purchase",
+      "Strand widths: 2 mm, 3 mm, 4 mm or 5 mm",
+      "Lengths: 45 cm, 50 cm or 55 cm",
+    ],
+    materials: ["925 sterling silver", "Lab-grown moissanite"],
+    rank: 100,
+    addedRank: -98,
+  },
+  {
+    // PRODUCT 101 — pear moissanite wave ring set (user, 2026-12-10): three wave rings worn together.
+    // Photos are the user's own: the supplier still life (SKU) and two of the user's on-hand photos, cropped
+    // to the catalogue sizes, no generated images. v2 (2026-12-10): the centre stone was brightened in place
+    // (less colour cast, more contrast and facet sharpness inside a feathered mask); nothing else was touched.
+    slug: "pear-moissanite-wave-ring-set",
+    name: "Pear Moissanite Wave Ring Set",
+    price: 169, // list price for the set, either plating; the sale price is exactly $129 (user, 2026-12-10)
+    saleUsdOff: 40, // fixed $40 off, so the set shows as $129 (the list price of $169 is an assumption, about 25% off)
+    type: "Rings",
+    ringStyle: "Statement",
+    shape: "Pear",
+    stone: "A 1.5 ct pear-shaped lab-grown moissanite, D colour, in three claws on a wave band, worn with a pavé wave band and a plain wave band. Sold as a set of three rings, in 925 sterling silver plated in 18K yellow or white gold.",
+    stoneGroup: "Moissanite",
+    metal: "Sterling Silver",
+    metals: ["18k Yellow Gold over Sterling Silver", "18k White Gold over Sterling Silver"],
+    defaultMetal: "18k Yellow Gold over Sterling Silver",
+    sizes: RING_SIZES,
+    images: [
+      { src: "/images/catalog/pear-moissanite-wave-ring-set/01-sku-v2.webp", kind: "sku" },
+      { src: "/images/catalog/pear-moissanite-wave-ring-set/01-sku-v2.webp", kind: "detail" }, // the set itself opens the product page gallery
+      { src: "/images/catalog/pear-moissanite-wave-ring-set/05-on-hand-01-v2.webp", kind: "on-body" },
+      { src: "/images/catalog/pear-moissanite-wave-ring-set/05-on-hand-02-v2.webp", kind: "on-body" },
+    ],
+    details: [
+      "Sold as a set of three rings: pear solitaire, pavé wave band and plain wave band",
+      "Centre stone: pear-shaped lab-grown moissanite, 1.5 ct",
+      "Centre stone colour: D",
+      "Pavé wave band set with small round stones [stone type — to be confirmed]",
+      "925 sterling silver, plated in 18K yellow gold or 18K white gold",
+      "Photos show the yellow gold set with the pavé band in white gold",
+      "All three rings come in the same size",
+    ],
+    materials: ["925 sterling silver, 18K yellow or white gold plated", "Lab-grown moissanite"],
+    rank: 101,
+    addedRank: -99,
+  },
+  {
+    // PRODUCT 102 — classic tennis bracelet in 925 sterling silver with round lab-grown moissanite (user, 2026-12-10):
+    // the bracelet version of the Classic Moissanite Tennis Necklace, same stones and details.
+    // 01-main-v2 (user, 2026-12-10): generated with Sunburst, the round-diamond tennis bracelet's
+    // main shot as the camera-angle reference and the user's reference photo for the design; normalized to width 0.68.
+    slug: "classic-moissanite-tennis-bracelet",
+    name: "Classic Moissanite Tennis Bracelet",
+    price: MOISSANITE_BRACELET_STONE_PRICES["2 mm"], // lowest option — shown as "From $120"
+    saleExempt: true, // the entered prices are the selling prices: no sitewide discount, no strike-through (user, 2026-12-11)
+    type: "Bracelets",
+    shape: "Round",
+    stone: "A continuous line of round brilliant-cut lab-grown moissanite, D colour and VVS1 clarity, each stone in a four-prong setting, with a box clasp and safety catch, in 925 sterling silver. Choose the stone size, from 2 mm to 6.5 mm, and the length.",
+    stoneGroup: "Moissanite",
+    metal: "Sterling Silver",
+    metals: ["925 Sterling Silver"],
+    defaultMetal: "925 Sterling Silver",
+    carats: Object.keys(MOISSANITE_BRACELET_STONE_PRICES),
+    caratPrices: MOISSANITE_BRACELET_STONE_PRICES,
+    caratLabel: "Stone Size",
+    hideCaratTotal: true,
+    sizes: MOISSANITE_BRACELET_LENGTHS,
+    sizeSurcharges: MOISSANITE_BRACELET_LENGTH_SURCHARGES,
+    optionsNote: "Prices are for the 6 in length; each longer length adds $10.",
+    images: [
+      { src: "/images/catalog/classic-moissanite-tennis-bracelet/01-main-v2.webp", kind: "sku" },
+      { src: "/images/catalog/classic-moissanite-tennis-bracelet/01-main-v2.webp", kind: "detail" }, // opens the product-page gallery
+      // Three of the user's own on-body photos (2026-12-11), cropped to 4:5: at a laptop with a coffee, a pink knit
+      // sleeve close-up, and a sunlit forearm.
+      { src: "/images/catalog/classic-moissanite-tennis-bracelet/05-on-body-01.webp", kind: "on-body" },
+      { src: "/images/catalog/classic-moissanite-tennis-bracelet/05-on-body-02.webp", kind: "on-body" },
+      { src: "/images/catalog/classic-moissanite-tennis-bracelet/05-on-body-03.webp", kind: "on-body" },
+      // Stone-size comparison (2–5 mm strands) shared with the Classic Moissanite Tennis Necklace (user, 2026-12-11).
+      { src: "/images/catalog/classic-moissanite-tennis-necklace/03-width-chart.webp", kind: "detail" },
+    ],
+    details: [
+      "Round brilliant-cut lab-grown moissanite",
+      "D colour, VVS1 clarity",
+      "Diamond-like brilliance and sparkle",
+      "925 sterling silver",
+      "Waterproof, hypoallergenic and tarnish resistant",
+      "GRA-certified moissanite; certificate provided with purchase",
+      "Box clasp with safety catch",
+      "Stone size: 2 mm, 3 mm, 4 mm, 5 mm or 6.5 mm",
+      "Available in 6 in, 6.5 in, 7 in, 7.5 in, 8 in or 9 in",
+    ],
+    materials: ["925 sterling silver", "Lab-grown moissanite"],
+    rank: 102,
+    addedRank: -100,
+  },
 ];
+
+// Every piece set with lab-grown diamonds says so in its name, so it is never confused with the
+// moissanite pieces (user, 2026-12-10): "Oval Solitaire Diamond Ring" shows as "Oval Solitaire
+// Lab-Grown Diamond Ring". Names that already say lab-grown or moissanite are left alone, and new
+// diamond pieces are labelled automatically.
+const labGrownName = (item: CatalogItem) => {
+  if (/lab-grown|moissanite/i.test(item.name) || !/\bDiamonds?\b/.test(item.name)) return item.name;
+  if (item.stoneGroup !== "Diamond" && !/lab-grown diamond/i.test(item.stone)) return item.name;
+  return item.name.replace(/\bDiamond/, "Lab-Grown Diamond");
+};
+export const catalog: CatalogItem[] = catalogItems.map((item) => ({ ...item, name: labGrownName(item) }));
 
 export const jewelryTypes: JewelryType[] = ["Rings", "Bracelets", "Necklaces", "Earrings"];
 
@@ -3428,6 +3601,18 @@ export const shapeVariants = (item: CatalogItem) =>
         .filter((i) => i.shapeGroup === item.shapeGroup && i.shape)
         .sort((a, b) => SHAPE_ORDER.indexOf(a.shape!) - SHAPE_ORDER.indexOf(b.shape!))
     : [item];
+/** Grid cards show one piece per collapsed shape group: the piece(s) marked shapeLead, else (rings only)
+ *  the lowest-ranked piece listed in the shop. Pieces without a group, and groups of necklaces or
+ *  earrings with no shapeLead, always count as leads (every shape shows). */
+export const isShapeLead = (item: CatalogItem) => {
+  if (!item.shapeGroup) return true;
+  const group = shapeVariants(item).filter((i) => !i.hideInShop);
+  const flagged = group.filter((i) => i.shapeLead);
+  if (!flagged.length && item.type !== "Rings") return true;
+  if (flagged.length) return flagged.some((i) => i.slug === item.slug); // every flagged piece gets a card
+  const lead = [...group].sort((a, b) => a.rank - b.rank)[0];
+  return lead?.slug === item.slug;
+};
 /** The default-metal on-hand photo, used as the hover image on collection cards. */
 /** The on-hand photo shown on hover in the grids: the default metal's own photo when it has one
  *  (so it matches the metal of the grid SKU shot), otherwise the default images' on-body photo. */

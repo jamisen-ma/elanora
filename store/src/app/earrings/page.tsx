@@ -18,12 +18,16 @@ const LAST = [
   "marquise-halo-diamond-stud-earrings",
 ];
 
-// First screen: the pear solitaire studs lead (user, 2026-11-26), then (user, 2026-11-11) a classic
-// staple, a piece with a distinctive design, an easier price point and a visually striking piece, in
-// that order; the rest follow newest first.
+// First screen: the pear solitaire studs lead (user, 2026-11-26), then the oval drop huggies and the
+// round and oval solitaire studs (user, 2026-12-10), then (user, 2026-11-11) a piece with a distinctive
+// design, an easier price point and a visually striking piece, in that order; the rest follow newest
+// first. (The round halo studs that used to follow the pear studs no longer show: the halo studs are one
+// card, the marquise pair.)
 const LEAD = [
   "pear-solitaire-diamond-stud-earrings",
-  "round-halo-diamond-stud-earrings",
+  "oval-diamond-drop-huggie-earrings",
+  "round-solitaire-diamond-stud-earrings",
+  "oval-solitaire-diamond-stud-earrings",
   "marquise-diamond-ear-climber",
   "pink-heart-halo-diamond-stud-earrings",
   "blue-diamond-angel-wing-drop-earrings",

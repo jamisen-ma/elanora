@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Cormorant_Garamond } from "next/font/google";
-import { RING_BANDS, RING_STYLES, RING_STYLE_IMAGES, SHAPE_ORDER, jewelryTypes, onBodyImage, productHref, type CatalogItem } from "@/data/catalog";
+import { RING_BANDS, RING_STYLES, RING_STYLE_IMAGES, SHAPE_ORDER, isShapeLead, jewelryTypes, onBodyImage, productHref, type CatalogItem } from "@/data/catalog";
 import ProductFrame from "./ProductFrame";
 import CollectionHero, { type CollectionHeroProps } from "./CollectionHero";
 import { productSerif } from "@/lib/fonts";
@@ -112,6 +112,9 @@ export default function CategoryCollection({
       if (s.style.length && !(i.ringStyle && s.style.includes(i.ringStyle))) return false;
       if (s.band.length && !(i.band && s.band.includes(i.band))) return false;
       if (s.shape.length && !(i.shape && s.shape.includes(i.shape))) return false;
+      // Rings that are one design in several shapes show as a single card (the group's lead shape).
+      // With a Diamond Shape filter on, the group's ring in that shape shows instead.
+      if (!s.shape.length && !isShapeLead(i)) return false;
       if (s.stone.length && !s.stone.includes(i.stoneGroup)) return false;
       if (s.metal.length && !(i.metal && s.metal.includes(i.metal))) return false;
       if (s.price.length) {
@@ -436,7 +439,8 @@ function StyleTiles({
   onPick: (band: string) => void;
 }) {
   const tiles = RING_STYLES.map((style) => {
-    const rings = items.filter((i) => i.ringStyle === style).sort((a, b) => a.addedRank - b.addedRank);
+    // Count what the tile will show: one card per shape group (see isShapeLead).
+    const rings = items.filter((i) => i.ringStyle === style && isShapeLead(i));
     return { style, count: rings.length, image: RING_STYLE_IMAGES[style] };
   }).filter((t) => t.count > 0);
   if (!tiles.length) return null;

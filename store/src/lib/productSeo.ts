@@ -28,8 +28,10 @@ export function productDescription(item: CatalogItem): string {
     stone = next;
   }
   stone ||= clip(sentences[0], MAX);
-  // Longest ending that still fits.
-  const endings = [`${metals} Lab-grown diamond ${TYPE_NOUN[item.type]}, made to order by ${SITE_NAME}.`, `${metals} Made to order.`, " Made to order.", ""];
+  // Longest ending that still fits. The stone is named from the stone group ("Lab-grown diamond ring",
+  // "Lab-grown moissanite ring", "Pearl ring").
+  const stoneNoun = item.stoneGroup === "Diamond" || item.stoneGroup === "Moissanite" ? `Lab-grown ${item.stoneGroup.toLowerCase()}` : item.stoneGroup;
+  const endings = [`${metals} ${stoneNoun} ${TYPE_NOUN[item.type]}, made to order by ${SITE_NAME}.`, `${metals} Made to order.`, " Made to order.", ""];
   return stone + (endings.find((e) => (stone + e).length <= MAX) ?? "");
 }
 

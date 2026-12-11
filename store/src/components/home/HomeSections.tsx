@@ -6,12 +6,14 @@ import { colorImage, type ICColor } from "@/data/inColor";
 import { catalog, productHref, onBodyImage } from "@/data/catalog";
 import ProductFrame from "@/components/shop/ProductFrame";
 import AboutLetter from "./AboutLetter";
+import ProductCarousel from "./ProductCarousel";
 import EditVideoCard from "@/components/edit/EditVideoCard";
 import { editVideosNewestFirst } from "@/data/theEdit";
+import { SIGNATURE_PIECES } from "@/data/signaturePieces";
 import { cormorant as serif, productSerif } from "@/lib/fonts";
 
 // Homepage sections after the hero:
-// Popular styles → custom idea → The Wells Diamonds Edit → About. (Gemstones is kept
+// Signature pieces → popular styles (shop by category) → custom idea → The Edit videos → About. (Gemstones is kept
 // below but not shown on the homepage for now.)
 // Copy is deliberately short and literal. Palette: white / warm ivory / charcoal;
 // the only color comes from the gemstone photography.
@@ -55,7 +57,7 @@ function TextLink({ href, children }: { href: string; children: ReactNode }) {
 // One card per jewelry category, each with a representative piece's photo (on-body photo on
 // hover) and a link to the category page. Change `slug` to show a different piece.
 const CATEGORY_CARDS = [
-  { label: "Necklaces", href: "/necklaces", slug: "pink-perfume-bottle-diamond-necklace" },
+  { label: "Necklaces", href: "/necklaces", slug: "pink-diamond-angel-wing-necklace" }, // pink angel wing (user, 2026-12-11)
   { label: "Rings", href: "/rings", slug: "snowflake-cluster-diamond-ring" },
   { label: "Earrings", href: "/earrings", slug: "blue-diamond-angel-wing-drop-earrings" },
   { label: "Bracelets", href: "/bracelets", slug: "round-diamond-tennis-bracelet" },
@@ -114,12 +116,12 @@ export function CustomIdea() {
           />
         </div>
         <div className="text-center md:order-1 md:text-left">
-          <Label as="h2"><span id="custom-idea-heading">Custom design</span></Label>
+          <Label as="h2"><span id="custom-idea-heading">Lab-Grown Diamond Custom Design</span></Label>
           <p className={`${serif.className} mt-5 text-balance text-[2rem] leading-[1.12] tracking-[-0.01em] sm:text-[2.5rem] lg:text-[2.75rem]`}>
             Dream it. We’ll make it.
           </p>
           <p className="mx-auto mt-4 max-w-md text-[16px] leading-[1.75] text-[#1d1d1f]/70 md:mx-0">
-            Choose your stone, your metal and your design. We’ll craft a piece made only for you.
+            Choose your lab-grown diamond, your metal and your design. We’ll craft a piece made only for you.
           </p>
           <div className="mt-7">
             <Link href="/custom" className="inline-flex min-h-11 items-center bg-[#1d1d1f] px-7 text-[13px] font-medium uppercase tracking-[0.2em] text-white transition-opacity hover:opacity-85">
@@ -198,55 +200,54 @@ export function Gemstones() {
   );
 }
 
-/* ---------- 04 — The Wells Diamonds Edit ---------- */
+/* ---------- 02 — Most Loved (second screen, right under the hero) ---------- */
 
-// Hand-picked, in this order.
-const EDIT_SLUGS = [
-  "pink-perfume-bottle-diamond-necklace",
-  "snowflake-cluster-diamond-ring",
-  "blue-diamond-angel-wing-drop-earrings",
-  "emerald-cut-diamond-tennis-bracelet",
-];
-// Pieces shown here in a metal other than their default: grid photo, hover photo and
-// the metal pre-selected on the product page.
-// (None right now: the yellow angel wing drops default to yellow gold, so their own photos are used
-// and the hover photo follows the product's current on-body image.)
-const EDIT_METAL: Record<string, { metal: string; src: string; hoverSrc: string }> = {};
-
-export function WellsDiamondsEdit() {
-  const items = EDIT_SLUGS.map((slug) => catalog.find((p) => p.slug === slug)).filter((p) => p !== undefined);
+// A sideways-scrolling row of product cards. The products and their order come from
+// src/data/signaturePieces.ts (changed from TikTok results); any number of pieces works.
+export function SignaturePieces() {
+  const items = SIGNATURE_PIECES.map((slug) => catalog.find((p) => p.slug === slug)).filter((p) => p !== undefined);
+  if (!items.length) return null;
   return (
-    <section aria-labelledby="edit-heading" className="bg-white px-6 py-14 text-[#1d1d1f] sm:py-16 md:px-10 lg:py-20">
-      <div className="text-center">
-        <Label as="h2">
-          <span id="edit-heading">The Wells Diamonds Edit</span>
-        </Label>
-        <Headline>Our favorite pieces.</Headline>
-      </div>
+    <section aria-labelledby="signature-heading" className="bg-[#faf7f3] py-14 text-[#1d1d1f] sm:py-16 lg:py-20">
+      <div className="mx-auto max-w-[1400px] px-6 md:px-10">
+        <div className="flex items-end justify-between gap-6">
+          <div>
+            <h2 id="signature-heading" className={`${serif.className} text-[1.9rem] uppercase leading-none tracking-[0.12em] sm:text-[2.4rem]`}>
+              Most Loved
+            </h2>
+            <p className="mt-3 text-[15px] text-[#6e6e73]">Everyone’s favorites, right now.</p>
+          </div>
+          <Link
+            href="/shop"
+            className="hidden min-h-11 shrink-0 items-center border border-[#1d1d1f] px-7 text-[13px] font-medium uppercase tracking-[0.2em] transition-colors hover:bg-[#1d1d1f] hover:text-white sm:inline-flex"
+          >
+            Shop All
+          </Link>
+        </div>
 
-      <ul className="mx-auto mt-8 grid max-w-[1280px] grid-cols-2 gap-x-4 gap-y-12 sm:mt-10 sm:gap-x-6 lg:grid-cols-4 lg:gap-x-8">
-        {items.map((p) => (
-          <li key={p.slug}>
-            <Link
-              href={EDIT_METAL[p.slug] ? `${productHref(p)}?metal=${encodeURIComponent(EDIT_METAL[p.slug].metal)}` : productHref(p)}
-              className="group block"
-            >
-              <ProductFrame
-                src={EDIT_METAL[p.slug]?.src ?? p.images[0]?.src}
-                alt={p.name}
-                hoverSrc={EDIT_METAL[p.slug]?.hoverSrc ?? onBodyImage(p)}
-              />
-              <div className="mt-5 text-center">
-                <h3 className={`${productSerif.className} text-[16px] font-normal leading-snug tracking-[-0.01em] sm:text-[18px]`}>{p.name}</h3>
-                <p className="mt-1.5 text-[15px] text-[#6e6e73]"><FromSalePrice item={p} /></p>
-              </div>
-            </Link>
-          </li>
-        ))}
-      </ul>
+        <div className="mt-8 sm:mt-10">
+          <ProductCarousel label="Most loved pieces">
+            {items.map((p, i) => (
+              <Link key={p.slug} href={productHref(p)} className="group block">
+                <ProductFrame
+                  src={p.images[0]?.src}
+                  alt={p.name}
+                  hoverSrc={onBodyImage(p)}
+                  priority={i < 5}
+                  sizes="(max-width: 640px) 66vw, (max-width: 1024px) 38vw, 22vw"
+                />
+                <div className="mt-4">
+                  <h3 className={`${productSerif.className} text-[16px] font-normal leading-snug tracking-[-0.01em] sm:text-[17px]`}>{p.name}</h3>
+                  <p className="mt-1.5 text-[15px] text-[#6e6e73] [&>span]:justify-start"><FromSalePrice item={p} /></p>
+                </div>
+              </Link>
+            ))}
+          </ProductCarousel>
+        </div>
 
-      <div className="mt-10 text-center">
-        <TextLink href="/shop">Shop All &rarr;</TextLink>
+        <div className="mt-8 sm:hidden">
+          <TextLink href="/shop">Shop All &rarr;</TextLink>
+        </div>
       </div>
     </section>
   );

@@ -5,11 +5,11 @@ import CustomRequest from "@/components/custom/CustomRequest";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Custom Diamond Jewelry",
+  title: "Custom Lab-Grown Diamond Jewelry",
   description:
     "Custom lab-grown diamond jewelry: any diamond color, size, metal or style. Share a photo or describe your idea and we make it to order.",
   alternates: { canonical: "/custom" },
-  openGraph: { title: "Custom Diamond Jewelry | Wells Diamonds", description: "Custom lab-grown diamond jewelry: any diamond color, size, metal or style. Share a photo or describe your idea and we make it to order.", url: "/custom" },
+  openGraph: { title: "Custom Lab-Grown Diamond Jewelry | Wells Diamonds", description: "Custom lab-grown diamond jewelry: any diamond color, size, metal or style. Share a photo or describe your idea and we make it to order.", url: "/custom" },
 };
 
 const serif = Cormorant_Garamond({ subsets: ["latin"], weight: ["400"] });
@@ -27,7 +27,7 @@ export default function CustomPage() {
   return (
     <div className="bg-[#faf9f7] text-[#1d1d1f]">
       <section className="px-6 pb-8 pt-10 text-center sm:pt-12 lg:pt-12">
-        <h1 className="text-[13px] font-medium uppercase tracking-[0.32em] text-[#1d1d1f]/75">Custom Jewelry</h1>
+        <h1 className="text-[13px] font-medium uppercase tracking-[0.32em] text-[#1d1d1f]/75">Lab-Grown Diamond Custom Jewelry</h1>
         <p
           className={`${serif.className} mt-4 text-balance text-[2.25rem] leading-[1.08] tracking-[-0.01em] md:text-[2.75rem] lg:text-[3.25rem]`}
         >

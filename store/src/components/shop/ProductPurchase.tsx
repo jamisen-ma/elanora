@@ -23,9 +23,9 @@ const metalLabel = (m: string) => m.replace(/^(\d+)k\b/i, (_, n) => `${n}K`);
 const swatchFor = (name: string) => {
   const n = name.toLowerCase();
   if (n.includes("rose")) return "#ecc6ae"; // incl. rose gold over sterling silver
+  if (n.includes("white")) return "#dcdcdc"; // incl. white gold over sterling silver
   if (n.includes("yellow") || n.includes("gold over")) return "#e3cb6e"; // gold over sterling silver reads as yellow gold
   if (n.includes("platinum")) return "#cfd1d4";
-  if (n.includes("white")) return "#dcdcdc";
   if (n.includes("silver")) return "#c9ccd1";
   return "#d9d6d1"; // unconfirmed / placeholder option
 };

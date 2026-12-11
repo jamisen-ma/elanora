@@ -38,6 +38,8 @@ export default function Header() {
   const isHeroCollection = pathname === "/engagement";
   const overlays = isHome || isHeroCollection;
   const [overHero, setOverHero] = useState(true);
+  // A hero marked data-hero-tone="light" (pale photo, no dark fades) keeps the dark logo and icons on phones too.
+  const [heroLight, setHeroLight] = useState(false);
 
   useEffect(() => {
     if (!overlays) return;
@@ -45,6 +47,7 @@ export default function Header() {
       const hero = document.querySelector("[data-hero-frame]");
       const header = document.querySelector("header");
       if (!hero || !header) return setOverHero(false);
+      setHeroLight(hero.getAttribute("data-hero-tone") === "light");
       setOverHero(hero.getBoundingClientRect().bottom > header.offsetHeight);
     };
     update();
@@ -59,7 +62,7 @@ export default function Header() {
   const transparent = overlays && overHero && !mobileMenuOpen;
   // Home on phones/tablets: the logo and icons turn white over the hero photo (a soft dark fade
   // at the top of the photo keeps them readable); from lg up they stay dark on the light wall.
-  const onPhoto = transparent && isHome;
+  const onPhoto = transparent && isHome && !heroLight;
   const background = !transparent
     ? "bg-white/90 backdrop-blur-md"
     : // Home: the logo and icons sit straight on the hero photo at every size.

@@ -12,7 +12,7 @@ export const LAUNCH_SALE = {
   banner: "Christmas Sale — up to 30% off sitewide",
 } as const;
 
-type SaleTerms = { salePercentOff?: number; caratSalePercentOff?: Record<string, number>; saleUsdOff?: number };
+type SaleTerms = { salePercentOff?: number; caratSalePercentOff?: Record<string, number>; saleUsdOff?: number; saleExempt?: boolean };
 
 /** A piece's discount: a percentage off, or a fixed number of dollars off every one of its prices
  *  (used where the sale price must land on an exact figure, e.g. $1,279 → $899). */
@@ -21,6 +21,7 @@ export type Discount = number | { usdOff: number };
 /** The discount on a piece (for the chosen carat, when it has one): its fixed dollars off, else
  *  the carat's own percentage, the piece's own percentage, or the sitewide 10%. */
 export function percentOffFor(item?: SaleTerms | null, carat?: string): Discount {
+  if (item?.saleExempt) return 0; // sold at its listed price, no discount shown (e.g. the moissanite tennis bracelet)
   if (item?.saleUsdOff) return { usdOff: item.saleUsdOff };
   return (carat && item?.caratSalePercentOff?.[carat]) || item?.salePercentOff || LAUNCH_SALE.percentOff;
 }

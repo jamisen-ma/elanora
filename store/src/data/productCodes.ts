@@ -46,8 +46,8 @@ export const productCodes: Record<string, string> = {
   "round-halo-diamond-stud-earrings": "EL-ER-RD-035",
   "pear-halo-diamond-stud-earrings": "EL-ER-PE-036",
   "heart-halo-diamond-stud-earrings": "EL-ER-HT-037",
-  "yellow-pear-halo-diamond-stud-earrings": "EL-ER-PE-038",
-  "yellow-heart-halo-diamond-stud-earrings": "EL-ER-HT-039",
+  // EL-ER-PE-038 (Yellow Pear Halo Diamond Stud Earrings) and EL-ER-HT-039 (Yellow Heart Halo Diamond
+  // Stud Earrings) were removed 2026-12-10 — numbers retired, never reuse.
   "emerald-halo-diamond-necklace": "EL-NK-EM-040",
   "oval-halo-diamond-necklace": "EL-NK-OV-041",
   "round-halo-diamond-necklace": "EL-NK-RD-042",
@@ -108,4 +108,7 @@ export const productCodes: Record<string, string> = {
   "oval-solitaire-diamond-stud-earrings": "EL-ER-OV-097",
   "round-solitaire-diamond-stud-earrings": "EL-ER-RD-098",
   "oval-diamond-drop-huggie-earrings": "EL-ER-OV-099",
+  "classic-moissanite-tennis-necklace": "EL-NK-RD-100",
+  "pear-moissanite-wave-ring-set": "EL-RG-PE-101", // moissanite
+  "classic-moissanite-tennis-bracelet": "EL-BR-RD-102", // moissanite
 };

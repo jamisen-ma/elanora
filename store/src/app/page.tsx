@@ -1,9 +1,9 @@
 import HeroSlides from "@/components/home/HeroSlides";
-import SeriesEntry from "@/components/home/SeriesEntry";
 import {
   AboutWellsDiamonds,
   CustomIdea,
   PopularStyles,
+  SignaturePieces,
   TheEdit,
 } from "@/components/home/HomeSections";
 
@@ -25,35 +25,18 @@ export default function HomePage() {
           at the bottom left, with a progress line. Each slide has its own headline and line,
           cross-fading with its photo, and Explore leads to Shop by Category. */}
       <section className="relative bg-white">
-        <div data-hero-frame className="relative h-[calc(100lvh-var(--promo-h))] overflow-hidden bg-[#8b7460] lg:h-[calc(100svh-var(--promo-h))]">
+        <div data-hero-frame data-hero-tone="light" className="relative h-[calc(100lvh-var(--promo-h))] overflow-hidden bg-[#e7e5e2] lg:h-[calc(100svh-var(--promo-h))]">
           {/* Campaign images, cross-fading in a loop (parallax on scroll). Below lg each slide
               carries its own headline over the photo, Graff-style. */}
+          <h1 className="sr-only">Modern Jewelry, Made for You</h1>
           <HeroSlides
+            fades={false}
             slides={[
               {
-                src: "/images/hero/hero-blue-wing-lariat.webp",
-                alt: "A woman in profile wearing the Wells Diamonds blue diamond angel wing drop earrings and a diamond knot lariat necklace",
-                mobilePosition: "69% 50%",
-                desktopPosition: "72% 50%",
-                title: "Modern Jewelry, Made for You",
-                subtitle: "Made-to-order jewelry with lab-grown diamonds in every shade.",
-                href: "#popular-styles",
-              },
-              {
-                src: "/images/hero/hero-pink-heart-satin.webp",
-                alt: "A woman in profile in an ivory satin halter wearing the Wells Diamonds pink heart halo diamond stud, a diamond ear cuff and the snowflake cluster diamond ring",
-                mobilePosition: "83% 50%",
-                desktopPosition: "90% 50%",
-                title: "Choose Your Stone. Make It Yours.",
-                subtitle: "Select a lab-grown diamond and setting. We’ll craft your piece to order.",
-                href: "#popular-styles",
-              },
-              {
-                src: "/images/hero/hero-hand-v5.webp",
-                alt: "Hand wearing lab-grown diamond rings and tennis bracelets",
-                title: "A Little Vintage. A Lot You.",
-                subtitle: "Discover distinctive designs made for everyday wear and special moments.",
-                href: "#popular-styles",
+                src: "/images/hero/hero-coupe-white.webp",
+                alt: "A woman in an ivory satin slip dress holding a champagne coupe against a white backdrop, wearing a Wells Diamonds oval lab-grown diamond ring stack and a diamond tennis bracelet",
+                mobilePosition: "50% 50%",
+                desktopPosition: "50% 50%",
               },
             ]}
           />
@@ -63,22 +46,25 @@ export default function HomePage() {
       </section>
 
       {/* ============================================ */}
-      {/* 02 — SHOP BY CATEGORY, right after the hero  */}
+      {/* 02 — MOST LOVED, the second screen           */}
+      {/* ============================================ */}
+      {/* Products and order: src/data/signaturePieces.ts (adjusted from TikTok results). */}
+      <SignaturePieces />
+
+      {/* ============================================ */}
+      {/* 03 — SHOP BY CATEGORY                        */}
       {/* ============================================ */}
       <PopularStyles />
 
-      {/* ============================================ */}
-      {/* 03 — WINGS OF LIGHT — Angel Wing theme window */}
-      {/* ============================================ */}
-      <SeriesEntry />
+      {/* "The Collections" window (SeriesEntry, links to /series) removed from the homepage on
+          2026-12-10 at the user's request; the component and the /series page are kept. */}
 
       {/* ============================================ */}
       {/* 04 — CUSTOM DESIGN ("Design your jewelry")   */}
       {/* ============================================ */}
       <CustomIdea />
 
-      {/* "Our favorite pieces" (WellsDiamondsEdit) removed from the homepage on 2026-11-12; the
-          component is kept in HomeSections in case it comes back. */}
+      {/* "Our favorite pieces" became the Most Loved section above (2026-12-10). */}
 
       {/* ============================================ */}
       {/* 05 — GEMSTONES                               */}
