@@ -134,6 +134,48 @@ export function CustomIdea() {
   );
 }
 
+/* ---------- Brand aesthetic (image + text window) ---------- */
+
+// Casa Celeste-style window (user, 2026-12-12): the user's own 2×2 on-body mosaic on the left,
+// a cream text panel on the right. The mosaic is used as supplied; swap the file to change it.
+export function BrandAesthetic() {
+  return (
+    <section aria-labelledby="brand-aesthetic-heading" className="bg-[#f4f1ec] text-[#1d1d1f]">
+      <div className="grid md:grid-cols-2">
+        <div className="relative aspect-[4/5] w-full overflow-hidden md:aspect-[3/4]">
+          <Image
+            src="/images/home/aesthetic/mosaic.webp"
+            alt="Four close-ups of Wells Diamonds jewelry worn in natural light: stacked tennis bracelets and a pear ring, a tennis necklace with a pavé pendant, two oval diamond studs on an ear, and a marquise diamond ring"
+            fill
+            unoptimized
+            sizes="(max-width: 767px) 100vw, 50vw"
+            className="object-cover"
+          />
+        </div>
+        <div className="flex items-center px-6 py-14 sm:px-10 md:px-14 lg:px-24">
+          <div className="mx-auto max-w-md text-center md:mx-0 md:text-left">
+            <Label as="h2"><span id="brand-aesthetic-heading">Designed in California</span></Label>
+            <Headline>Lab-Grown Diamonds &amp; Moissanite</Headline>
+            <p className="mt-6 text-[16px] leading-[1.75] text-[#1d1d1f]/70">
+              Custom lab-grown diamond jewelry, designed and made for you.
+            </p>
+            <div className="mt-4 flex flex-wrap justify-center gap-x-8 gap-y-3 md:justify-start">
+              <TextLink href="/shop">Shop Lab-Grown Diamonds</TextLink>
+              <TextLink href="/custom">Design Your Own</TextLink>
+            </div>
+            <p className="mt-8 text-[16px] leading-[1.75] text-[#1d1d1f]/70">
+              Moissanite jewelry with the same fire and sparkle, at a fraction of the price.
+            </p>
+            <div className="mt-4">
+              <TextLink href="/moissanite">Shop Moissanite</TextLink>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /* ---------- 04 — Gemstones ---------- */
 
 const GEM_COLORS: ICColor[] = ["Pink", "Blue", "Green", "Yellow"];
@@ -203,10 +245,10 @@ export function Gemstones() {
 /* ---------- 02 — Most Loved (second screen, right under the hero) ---------- */
 
 // The products and their order come from src/data/signaturePieces.ts (changed from TikTok
-// results); any number of pieces works. From sm up it is a sideways-scrolling row of cards with
-// the title on the left. On phones (user, 2026-12-11, after a Casa Celeste reference) the title,
-// one line and a "Shop the collection" link sit centred under the hero, and the cards form a
-// two-column grid.
+// results); any number of pieces works. It is a sideways-scrolling row of cards at every width:
+// about 4½ on desktop, 2½ on phones (user, 2026-12-12: one row, two and a half cards per screen).
+// On phones (user, 2026-12-11, after a Casa Celeste reference) the title, one line and a
+// "Shop the collection" link sit centred under the hero, above the row.
 export function SignaturePieces() {
   const items = SIGNATURE_PIECES.map((slug) => catalog.find((p) => p.slug === slug)).filter((p) => p !== undefined);
   if (!items.length) return null;
@@ -244,15 +286,9 @@ export function SignaturePieces() {
           </Link>
         </div>
 
-        {/* Phones: two-column grid. */}
-        <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-8 sm:hidden">
-          {items.map((p, i) => card(p, i, "50vw"))}
-        </div>
-
-        {/* sm and up: the sideways-scrolling row. */}
-        <div className="mt-10 hidden sm:block">
+        <div className="mt-8 sm:mt-10">
           <ProductCarousel label="Most loved pieces">
-            {items.map((p, i) => card(p, i, "(max-width: 1024px) 38vw, 22vw"))}
+            {items.map((p, i) => card(p, i, "(max-width: 640px) 40vw, (max-width: 1024px) 38vw, 22vw"))}
           </ProductCarousel>
         </div>
       </div>

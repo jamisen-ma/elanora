@@ -3,10 +3,19 @@
 import { Children, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 // A sideways-scrolling row of product cards (homepage "Most Loved"): about 4½ cards on desktop,
-// 2½ on tablets and 1½ on phones, so the cut-off card shows there is more. Swipe or scroll it,
+// 2½ on tablets and phones (user, 2026-12-12), so the cut-off card shows there is more. Swipe or scroll it,
 // or use the arrows; the dots show and jump between pages. Arrows and dots hide when every card
 // already fits.
-export default function ProductCarousel({ children, label }: { children: ReactNode; label: string }) {
+export default function ProductCarousel({
+  children,
+  label,
+  // Width of each card; the default shows about 4½ product cards on desktop, 2½ on phones.
+  cardClass = "w-[calc((100%-2rem)/2.5)] sm:w-[38%] lg:w-[21.5%]",
+}: {
+  children: ReactNode;
+  label: string;
+  cardClass?: string;
+}) {
   const track = useRef<HTMLUListElement>(null);
   const [pages, setPages] = useState(1);
   const [page, setPage] = useState(0);
@@ -62,7 +71,7 @@ export default function ProductCarousel({ children, label }: { children: ReactNo
         className="flex snap-x snap-mandatory gap-4 overflow-x-auto [scrollbar-width:none] sm:gap-6 lg:gap-8 [&::-webkit-scrollbar]:hidden"
       >
         {Children.map(children, (child) => (
-          <li className="w-[66%] shrink-0 snap-start sm:w-[38%] lg:w-[21.5%]">{child}</li>
+          <li className={`shrink-0 snap-start ${cardClass}`}>{child}</li>
         ))}
       </ul>
 

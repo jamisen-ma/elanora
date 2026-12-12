@@ -10,13 +10,25 @@ export const metadata: Metadata = {
   openGraph: { title: "Shop All Lab-Grown Diamond Jewelry | Wells Diamonds", description: "Shop all Wells Diamonds jewelry: lab-grown diamond necklaces, rings, earrings and tennis bracelets in 14K and 18K gold, made to order.", url: "/shop" },
 };
 
-// Newest products first (Featured sort follows the order products were added).
+// The lab-grown diamond shop: every piece except the moissanite-only ones, which live on /moissanite
+// (user, 2026-12-12). Newest products first (Featured sort follows the order products were added).
 export default function ShopPage() {
   return (
     <CategoryCollection
       label="All Jewelry"
-      items={catalog.map((i) => ({ ...i, rank: i.addedRank }))}
+      items={catalog.filter((i) => i.stoneGroup !== "Moissanite").map((i) => ({ ...i, rank: i.addedRank }))}
       showTypeFilter
+      banner={{
+        title: "Lab-Grown Diamonds",
+        subline: "Lab-grown diamond jewelry in 14K and 18K gold, made to order for the life you live.",
+        photo: { src: "/images/shop/banner/tennis-layers.webp", alt: "Three layered diamond tennis necklaces worn with a white satin slip dress" },
+        tiles: [
+          { type: "Rings", image: "/images/shop/tiles/lab-grown-rings.webp" },
+          { type: "Necklaces", image: "/images/shop/tiles/lab-grown-necklaces.webp" },
+          { type: "Earrings", image: "/images/shop/tiles/lab-grown-earrings.webp" },
+          { type: "Bracelets", image: "/images/shop/tiles/lab-grown-bracelets.webp" },
+        ],
+      }}
     />
   );
 }

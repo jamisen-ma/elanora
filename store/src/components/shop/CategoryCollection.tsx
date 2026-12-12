@@ -8,6 +8,7 @@ import { Cormorant_Garamond } from "next/font/google";
 import { RING_BANDS, RING_STYLES, RING_STYLE_IMAGES, SHAPE_ORDER, isShapeLead, jewelryTypes, onBodyImage, productHref, type CatalogItem } from "@/data/catalog";
 import ProductFrame from "./ProductFrame";
 import CollectionHero, { type CollectionHeroProps } from "./CollectionHero";
+import CategoryBanner, { type CategoryBannerProps } from "./CategoryBanner";
 import { productSerif } from "@/lib/fonts";
 
 // Category / Shop All page: large centred title → breadcrumb + FILTER / SORT → filters
@@ -46,6 +47,7 @@ export default function CategoryCollection({
   showTypeFilter = false,
   showStyleTiles = false,
   hero,
+  banner,
   intro,
   colorBySlug,
 }: {
@@ -56,6 +58,8 @@ export default function CategoryCollection({
   showStyleTiles?: boolean;
   /** Optional editorial hero shown in place of the title. */
   hero?: CollectionHeroProps;
+  /** Optional pink category banner (title, line, type tiles, photo) shown in place of the title; its tiles filter by jewelry type. */
+  banner?: CategoryBannerProps;
   /** Optional block between the intro (hero or title) and the filters / grid, e.g. the Design Your Ring steps. */
   intro?: React.ReactNode;
   /** Optional "Stone Color" filter, keyed by product slug (e.g. Wings of Light: Pink / Blue / Yellow). */
@@ -163,6 +167,14 @@ export default function CategoryCollection({
       {hero ? (
         <div className="mb-10 sm:mb-12">
           <CollectionHero {...hero} />
+        </div>
+      ) : banner ? (
+        <div className="mb-10 sm:mb-12">
+          <CategoryBanner
+            {...banner}
+            active={selected.type}
+            onPick={(type) => setSelected((s) => ({ ...s, type: s.type.length === 1 && s.type[0] === type ? [] : [type] }))}
+          />
         </div>
       ) : (
         <header className="px-6 pb-12 pt-12 text-center sm:pb-14 sm:pt-16 lg:pb-16 lg:pt-20">

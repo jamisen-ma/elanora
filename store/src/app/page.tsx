@@ -1,6 +1,7 @@
 import HeroSlides from "@/components/home/HeroSlides";
 import {
   AboutWellsDiamonds,
+  BrandAesthetic,
   CustomIdea,
   PopularStyles,
   SignaturePieces,
@@ -47,6 +48,11 @@ export default function HomePage() {
       {/* ============================================ */}
       {/* Products and order: src/data/signaturePieces.ts (adjusted from TikTok results). */}
       <SignaturePieces />
+
+      {/* ============================================ */}
+      {/* BRAND AESTHETIC — mosaic + text window       */}
+      {/* ============================================ */}
+      <BrandAesthetic />
 
       {/* ============================================ */}
       {/* 03 — SHOP BY CATEGORY                        */}

@@ -12,7 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority,
   });
 
-  const categories = ["/necklaces", "/rings", "/earrings", "/bracelets", "/shop", "/engagement"];
+  const categories = ["/necklaces", "/rings", "/earrings", "/bracelets", "/shop", "/moissanite", "/engagement"];
   const collections = ["/wings-of-light", "/series", "/in-color", "/new-arrivals", "/custom", "/made-yours"];
   const info = ["/about", "/faq", "/size-guide", "/care-instructions", "/shipping-returns"];
   const series = SERIES.map((s) => s.href).filter((h) => h.startsWith("/series/"));
