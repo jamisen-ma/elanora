@@ -1,1 +1,8 @@
 ~$*
+
+# Marketing / marketplace work kept local, not part of the website
+outputs/ebay/
+outputs/facebook-marketplace/
+outputs/meta-ads/
+outputs/tiktok-carousel/
+store/scripts/ebay-export.ts
