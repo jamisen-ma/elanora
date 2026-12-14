@@ -3,10 +3,10 @@ import {
   AboutWellsDiamonds,
   BrandAesthetic,
   CustomIdea,
-  PopularStyles,
   SignaturePieces,
   TheEdit,
 } from "@/components/home/HomeSections";
+import CollectionStrip from "@/components/home/CollectionStrip";
 
 export const metadata = {
   alternates: { canonical: "/" },
@@ -54,13 +54,16 @@ export default function HomePage() {
       {/* ============================================ */}
       <BrandAesthetic />
 
-      {/* ============================================ */}
-      {/* 03 — SHOP BY CATEGORY                        */}
-      {/* ============================================ */}
-      <PopularStyles />
+      {/* "Shop by Category" (PopularStyles, four category cards) removed from the homepage on
+          2026-12-12 at the user's request; the component is kept in HomeSections. */}
 
       {/* "The Collections" window (SeriesEntry, links to /series) removed from the homepage on
           2026-12-10 at the user's request; the component and the /series page are kept. */}
+
+      {/* ============================================ */}
+      {/* 03 — COLLECTIONS (sideways row of tiles)     */}
+      {/* ============================================ */}
+      <CollectionStrip />
 
       {/* ============================================ */}
       {/* 04 — CUSTOM DESIGN ("Design your jewelry")   */}

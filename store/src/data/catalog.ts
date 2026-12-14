@@ -1967,14 +1967,15 @@ const catalogItems: CatalogItem[] = [
     images: [
       { src: "/images/catalog/oval-diamond-drop-huggie-earrings/01-main.webp", kind: "sku" },
       { src: "/images/catalog/oval-diamond-drop-huggie-earrings/01-main.webp", kind: "detail" }, // the SKU shot leads the page gallery too
-      { src: "/images/catalog/oval-diamond-drop-huggie-earrings/05-on-ear.webp", kind: "on-body" },
+      // 05-on-ear-v2 (user, 2026-12-14): re-shot on a blonde model, tight on the ear, cream knit, bright studio light (Sunburst, SKU shot as reference); yellow hoop, white gold rim round the stone.
+      { src: "/images/catalog/oval-diamond-drop-huggie-earrings/05-on-ear-v2.webp", kind: "on-body" },
     ],
     metalImages: Object.fromEntries(
       ["14k White Gold", "18k White Gold"].map((m) => [
         m,
         [
           { src: "/images/catalog/oval-diamond-drop-huggie-earrings/01-main-white-gold.webp", kind: "detail" },
-          { src: "/images/catalog/oval-diamond-drop-huggie-earrings/05-on-ear.webp", kind: "on-body" },
+          { src: "/images/catalog/oval-diamond-drop-huggie-earrings/05-on-ear-v2.webp", kind: "on-body" },
         ] as GalleryImage[],
       ]),
     ),
