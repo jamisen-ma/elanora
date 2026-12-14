@@ -112,4 +112,5 @@ export const productCodes: Record<string, string> = {
   "pear-moissanite-wave-ring-set": "EL-RG-PE-101", // moissanite
   // EL-BR-RD-102 (Classic Moissanite Tennis Bracelet) was merged into EL-BR-RD-017 as its Moissanite stone option on
   // 2026-12-11 — number retired, never reuse.
+  "marquise-pink-trillion-diamond-ring": "EL-RG-MQ-103",
 };

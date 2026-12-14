@@ -3638,6 +3638,44 @@ const catalogItems: CatalogItem[] = [
     rank: 101,
     addedRank: -99,
   },
+  {
+    // PRODUCT 103 — vintage-style marquise centre diamond, a light pink trillion diamond on each side and a scattered
+    // cluster of tiny round diamonds, leaf-engraved shoulders, plain band; yellow gold only (the colour in the
+    // user's reference, 2026-12-14). New-ring standard: SKU shot (also first in the gallery) + on-hand shot.
+    slug: "marquise-pink-trillion-diamond-ring",
+    name: "Marquise Diamond Ring with Pink Trillion Side Stones",
+    price: THREE_STONE_RING_PRICES["14k Yellow Gold"]["1ct"], // priced like the three-stone rings — shown as "From $1,279"
+    type: "Rings",
+    ringStyle: "Three-Stone & Side Stones",
+    band: "Plain Band",
+    collections: ["engagement-bridal"],
+    shape: "Marquise",
+    stone: "A marquise-cut lab-grown diamond set north-south in fine claws, flanked by a light pink trillion-cut lab-grown diamond on each side and a scattered starburst cluster of tiny round diamonds, on a slim band with leaf-engraved shoulders. Center stone from 1 ct; made in 14K or 18K yellow gold. [Side stone weights — to be provided]",
+    stoneGroup: "Diamond",
+    metals: ["14k Yellow Gold", "18k Yellow Gold"],
+    metalCaratPrices: THREE_STONE_RING_PRICES,
+    saleUsdOff: THREE_STONE_RING_SALE_USD_OFF,
+    defaultMetal: "14k Yellow Gold",
+    sizes: RING_SIZES,
+    carats: CARATS,
+    images: [
+      { src: "/images/catalog/marquise-pink-trillion-diamond-ring/01-sku.webp", kind: "sku" },
+      { src: "/images/catalog/marquise-pink-trillion-diamond-ring/01-sku.webp", kind: "detail" },
+      // white velvet ring box held up in sunlight (user's reference composition, 2026-12-14)
+      { src: "/images/catalog/marquise-pink-trillion-diamond-ring/02-box-v12.webp", kind: "detail" },
+      { src: "/images/catalog/marquise-pink-trillion-diamond-ring/05-on-hand-v3.webp", kind: "on-body" },
+    ],
+    details: [
+      "Marquise-cut lab-grown centre diamond in fine claws, from 1 ct",
+      "A light pink trillion-cut lab-grown diamond on each side",
+      "Starburst cluster of tiny round lab-grown diamonds around the centre stone",
+      "Slim band with leaf-engraved shoulders",
+      "Prices may vary with the current gold price and ring size.",
+    ],
+    materials: ["14K or 18K yellow gold", "Lab-grown diamonds"],
+    rank: 102,
+    addedRank: -100,
+  },
 ];
 
 // Every piece set with lab-grown diamonds says so in its name, so it is never confused with the
