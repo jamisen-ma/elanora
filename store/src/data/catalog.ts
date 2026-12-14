@@ -23,7 +23,7 @@ export type JewelryType = "Rings" | "Bracelets" | "Necklaces" | "Earrings";
 export type CollectionId = "engagement-bridal";
 
 export const COLLECTIONS: Record<CollectionId, { name: string; href: string }> = {
-  "engagement-bridal": { name: "Engagement & Bridal", href: "/engagement" },
+  "engagement-bridal": { name: "Engagement Rings", href: "/engagement" }, // page renamed 2026-12-14; the tag id stays
 };
 
 // Ring band styles (Rings page tiles + Band filter), in display order.
@@ -99,6 +99,12 @@ export interface CatalogItem {
   // `metalFor` maps a pendant metal to the chain metal when they differ (e.g. silver pendant -> white gold chain).
   chainAddOn?: { price: number; lengths: string[]; metalFor?: Record<string, string> };
   carats?: string[]; // centre-stone carat options (lab-grown), when the piece is made to a chosen size
+  // Fixed centre-stone weight in carats for a diamond piece sold without carat options (e.g. a 1.5 ct
+  // three-stone pendant); turns on the Choose Your Diamond colour/clarity options (see DIAMOND_GRADES).
+  centerCarat?: number;
+  // Choose Your Diamond upgrades as a flat amount on the list price per grade step (Premium +1×,
+  // Flawless +2×) instead of the per-carat amounts in DIAMOND_GRADES (user, 2026-12-14: "+$100 per upgrade").
+  gradeStepUsd?: number;
   images: GalleryImage[]; // default (white-metal) images
   metalImages?: Record<string, GalleryImage[]>; // per-metal image sets; metals without one use `images`
   details: string[];
@@ -121,6 +127,9 @@ export interface CatalogItem {
   // that differ (stone, metals, sizes, carats, prices, images, details). The product page starts with no
   // stone chosen and shows every image; `withStone` gives the piece as sold with a chosen stone.
   stoneOptions?: StoneOption[];
+  /** a ring stack sold as one product: the slug of its entry in data/stacks.ts. Its product page shows the
+   *  stack configurator (every ring ticked, one metal and size, add them all) instead of the usual options. */
+  stack?: string;
 }
 export interface StoneOption {
   name: string; // "Lab-Grown Diamond" | "Moissanite"
@@ -305,7 +314,7 @@ const solitaireRingDetails = (shape: string) => [
   `Center stone shape: ${shape}`,
   "Number of center stones: 1",
   "Center stone size: selectable, from 1 ct",
-  "Center stone color: D–E",
+  "Center stone color: D",
   "Certificate: IGI",
   "Prices may vary with the current gold price and ring size.",
 ];
@@ -321,7 +330,7 @@ const PAVE_RING_SALE = 25; // user, 2026-11-27
 const paveRingDetails = (shape: string) => [
   "Made in your choice of 14K or 18K gold",
   `One IGI-certified lab-grown center diamond, ${shape.toLowerCase()} shape, from 1 ct`,
-  "Center stone color D–E, clarity VVS2",
+  "Center stone color D, clarity VVS2",
   "Approx. 0.40 ct total weight of pavé-set lab-grown side diamonds",
   "Prices may vary with the current gold price and ring size.",
 ];
@@ -334,7 +343,7 @@ const HALO_RING_PRICES: Record<string, Record<string, number>> = Object.fromEntr
   SOLITAIRE_RING_METALS.map((m) => [m, solitaireRingCaratPrices(m.startsWith("18k") ? 1399 : 1199)]),
 );
 const HALO_RING_SALE = 25;
-const haloRingDetails = (shape: string, color = "D–E") => [
+const haloRingDetails = (shape: string, color = "D") => [
   "Made in your choice of 14K or 18K gold",
   `One IGI-certified lab-grown center diamond, ${shape.toLowerCase()} shape, from 1 ct`,
   `Center stone color ${color}, clarity VVS2`,
@@ -356,6 +365,60 @@ const THREE_STONE_RING_PRICES: Record<string, Record<string, number>> = Object.f
   SOLITAIRE_RING_METALS.map((m) => [m, solitaireRingCaratPrices(m.startsWith("18k") ? 1479 : 1279)]),
 );
 const THREE_STONE_RING_SALE_USD_OFF = 380; // $1,279 → $899 (user, 2026-12-06)
+// $100 above the three-stone table (user, 2026-12-14): 1 ct $1,379 in 14K, $1,579 in 18K, +$100 per 0.5 ct, the same
+// fixed $380 off, so 14K 1 ct sells at $999. The Marquise Twist Pavé, Round Ivy Vine, Marquise Vine and Oval
+// Hand-Engraved and Marquise Hand-Engraved rings (and the Aurelia and Isabelle stacks, which hold the last two).
+// 9K yellow gold on the new yellow-gold engagement rings (user, 2026-12-14): the old 14K price is the 9K price,
+// 14K is +$200 and 18K +$400 on every carat (the +$100 per 0.5 ct steps stay).
+const nineKaratCaratPrices = (base9k: number): Record<string, Record<string, number>> => ({
+  "9k Yellow Gold": solitaireRingCaratPrices(base9k),
+  "14k Yellow Gold": solitaireRingCaratPrices(base9k + 200),
+  "18k Yellow Gold": solitaireRingCaratPrices(base9k + 400),
+});
+const THREE_STONE_RING_PRICES_9K = nineKaratCaratPrices(1279); // Marquise Bloom / Graduated / Cluster, Oval Bloom, Emerald bezel three-stone
+const THREE_STONE_RING_PRICES_PLUS_100_9K = nineKaratCaratPrices(1379); // Twist Pavé, Ivy Vine, Marquise Vine, both Hand-Engraved
+const YELLOW_GOLD_9K_METALS = ["9k Yellow Gold", "14k Yellow Gold", "18k Yellow Gold"];
+
+// PRODUCT 103, the Rosalind (user, 2026-12-14): sale prices from $1,299 (9K, 1 ct) at 30% off; 14K is $200
+// more and 18K $300 more; the centre stone adds $200 per extra carat ($100 per 0.5 ct step). The table holds
+// the original prices that land on those sale prices after the 30% (rounded down to whole dollars).
+export const ROSALIND_SALE_PERCENT_OFF = 30;
+const originalForSale = (sale: number, percentOff: number) => Math.ceil((sale * 100) / (100 - percentOff));
+export const ROSALIND_RING_PRICES: Record<string, Record<string, number>> = Object.fromEntries(
+  Object.entries({ "9k Yellow Gold": 1299, "14k Yellow Gold": 1499, "18k Yellow Gold": 1599 }).map(([metal, base]) => [
+    metal,
+    Object.fromEntries(CARATS.map((c) => [c, originalForSale(base + (parseFloat(c) - 1) * 200, ROSALIND_SALE_PERCENT_OFF)])),
+  ]),
+);
+// Aurelia Ring Stack (user, 2026-12-14): the oval hand-engraved ring (three-stone pricing, by metal and carat)
+// plus the chevron pavé band ($699 / 18K $899) and the marquise leaf crown band ($999 / 18K $1,199, +$100 on
+// 2026-12-14); the sale
+// takes the three rings' fixed discounts off together ($380 + $150 + $200). The oval ring went up $100 on
+// 2026-12-14 (THREE_STONE_RING_PRICES_PLUS_100) and the crown band too, so 9K 1 ct is $3,077 → $2,347. The
+// Rosalie and Juliette sets (a raised ring + the chevron band + an $899 band) share STACK_WITH_CHEVRON_PRICES.
+// The Petite Chevron band was a duplicate of the chevron pavé band and was dropped from Rosalie (user, 2026-12-14).
+// Wedding bands got a 9K option on 2026-12-14 (the old price is now 9K; 14K +$200, 18K +$400), so the 14K / 18K sums moved up.
+// Every ring in the sets now comes in 9K, so the sets do too: the 9K sum is the old one, 14K is +$600 (three rings
+// × $200) and 18K +$1,200.
+const AURELIA_BANDS: Record<string, number> = { "9k Yellow Gold": 699 + 999, "14k Yellow Gold": 899 + 1199, "18k Yellow Gold": 1099 + 1399 };
+const AURELIA_STACK_PRICES: Record<string, Record<string, number>> = Object.fromEntries(
+  Object.keys(AURELIA_BANDS).map((m) => [m, Object.fromEntries(CARATS.map((c) => [c, THREE_STONE_RING_PRICES_PLUS_100_9K[m][c] + AURELIA_BANDS[m]]))]),
+);
+const OTHER_BANDS: Record<string, number> = { "9k Yellow Gold": 699 + 899, "14k Yellow Gold": 899 + 1099, "18k Yellow Gold": 1099 + 1299 }; // chevron + a $899-in-9K band
+const STACK_WITH_CHEVRON_PRICES: Record<string, Record<string, number>> = Object.fromEntries(
+  Object.keys(OTHER_BANDS).map((m) => [m, Object.fromEntries(CARATS.map((c) => [c, THREE_STONE_RING_PRICES_PLUS_100_9K[m][c] + OTHER_BANDS[m]]))]),
+);
+const AURELIA_STACK_SALE_USD_OFF = THREE_STONE_RING_SALE_USD_OFF + 150 + 200;
+// Isabelle Ring Stack (user, 2026-12-14, after a PBD "Georgia Marquise Pave Lace Set" reference): the marquise
+// hand-engraved ring (three-stone pricing, by metal and carat, like the Aurelia ring) plus the classic pavé band
+// ($649 / 18K $849) and the beaded lace band ($749 / 18K $949); the sale takes the three fixed discounts off
+// together ($380 + $150 + $150), so 14K 1 ct is $2,677 → $1,997.
+const ISABELLE_BANDS: Record<string, number> = { "9k Yellow Gold": 649 + 749, "14k Yellow Gold": 849 + 949, "18k Yellow Gold": 1049 + 1149 };
+const ISABELLE_STACK_PRICES: Record<string, Record<string, number>> = Object.fromEntries(
+  // the marquise hand-engraved ring went up $100 on 2026-12-14, so 14K 1 ct is $2,777 → $2,097
+  Object.keys(ISABELLE_BANDS).map((m) => [m, Object.fromEntries(CARATS.map((c) => [c, THREE_STONE_RING_PRICES_PLUS_100_9K[m][c] + ISABELLE_BANDS[m]]))]),
+);
+const ISABELLE_STACK_SALE_USD_OFF = THREE_STONE_RING_SALE_USD_OFF + 150 + 150;
 const threeStoneRingDetails = (shape: string, sides: string) => [
   "Made in your choice of 14K or 18K gold",
   `One lab-grown center diamond, ${shape.toLowerCase()} shape, from 1 ct`,
@@ -368,6 +431,10 @@ const threeStoneRingDetails = (shape: string, sides: string) => [
 const BEZEL_RING_PRICES: Record<string, Record<string, number>> = Object.fromEntries(
   SOLITAIRE_RING_METALS.map((m) => [m, solitaireRingCaratPrices(m.startsWith("18k") ? 1099 : 899)]),
 );
+// The Oval Bezel ring (PRODUCT 123) is $100 above the other bezels: 1 ct $999 in 14K, $1,199 in 18K, +$100 per
+// 0.5 ct, and sells at 15% off instead of the sitewide 10% (user, 2026-12-14) — "From $849".
+const OVAL_BEZEL_RING_SALE = 15;
+const OVAL_BEZEL_RING_PRICES_9K = nineKaratCaratPrices(999); // 9K $999, 14K $1,199, 18K $1,399 (user, 2026-12-14)
 
 // Real ring videos (customer clips, 2026-11-07): a gallery item for the metal the video shows.
 const ringVideo = (slug: string, tone: string, focus: { x: number; y: number }): GalleryImage => ({
@@ -762,7 +829,7 @@ const catalogItems: CatalogItem[] = [
     shape: "Oval",
     // The one solitaire ring card in the grids: a yellow gold 4 ct oval (user, 2026-12-10; was the radiant).
     shapeLead: true,
-    stone: "Oval diamond solitaire in four claws. Lab-grown, D–E color, IGI certified, from 1 ct.",
+    stone: "Oval diamond solitaire in four claws. Lab-grown, D color, IGI certified, from 1 ct.",
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
@@ -775,7 +842,7 @@ const catalogItems: CatalogItem[] = [
     // Sold with a lab-grown diamond (the piece itself) or a moissanite centre stone (user, 2026-12-11).
     stoneOptions: [{ name: "Lab-Grown Diamond", overrides: {} }, OVAL_MOISSANITE_OPTION],
     details: solitaireRingDetails("Oval"),
-    materials: ["14K or 18K gold", "Lab-grown diamond, D–E color, IGI certified"],
+    materials: ["14K or 18K gold", "Lab-grown diamond, D color, IGI certified"],
     rank: 3,
     addedRank: 0,
   },
@@ -789,7 +856,7 @@ const catalogItems: CatalogItem[] = [
     band: "Pavé Band",
     collections: ["engagement-bridal"],
     shape: "Oval",
-    stone: "Oval diamond in four claws on a band of graduated diamonds. Lab-grown, center stone from 1 ct (D–E, VVS2, IGI), approx. 0.40 ct pavé side stones.",
+    stone: "Oval diamond in four claws on a band of graduated diamonds. Lab-grown, center stone from 1 ct (D, VVS2, IGI), approx. 0.40 ct pavé side stones.",
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: PAVE_RING_PRICES,
@@ -805,7 +872,7 @@ const catalogItems: CatalogItem[] = [
     ],
     metalImages: solitaireRingMetalImages("oval-pave-diamond-ring"),
     details: paveRingDetails("Oval"),
-    materials: ["14K or 18K gold", "Lab-grown diamonds: IGI-certified center stone (D–E, VVS2) and approx. 0.40 ct pavé side stones"],
+    materials: ["14K or 18K gold", "Lab-grown diamonds: IGI-certified center stone (D, VVS2) and approx. 0.40 ct pavé side stones"],
     rank: 4,
     addedRank: -1,
   },
@@ -820,7 +887,7 @@ const catalogItems: CatalogItem[] = [
     collections: ["engagement-bridal"],
     shapeGroup: "solitaire-diamond-ring",
     shape: "Round",
-    stone: "Round diamond solitaire in four claws. Lab-grown, D–E color, IGI certified, from 1 ct.",
+    stone: "Round diamond solitaire in four claws. Lab-grown, D color, IGI certified, from 1 ct.",
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
@@ -837,7 +904,7 @@ const catalogItems: CatalogItem[] = [
     ],
     metalImages: withMetalVideo(solitaireRingMetalImages("round-solitaire-diamond-ring"), ["14k Yellow Gold", "18k Yellow Gold"], ringVideo("round-solitaire-diamond-ring", "-yellow-gold", { x: 0.6, y: 0.44 })),
     details: solitaireRingDetails("Round"),
-    materials: ["14K or 18K gold", "Lab-grown diamond, D–E color, IGI certified"],
+    materials: ["14K or 18K gold", "Lab-grown diamond, D color, IGI certified"],
     rank: 5,
     addedRank: -2,
   },
@@ -884,7 +951,7 @@ const catalogItems: CatalogItem[] = [
     band: "Pavé Band",
     collections: ["engagement-bridal"],
     shape: "Round",
-    stone: "Round diamond in four claws on a band set with a row of diamonds. Lab-grown, center stone from 1 ct (D–E, VVS2, IGI), approx. 0.40 ct pavé side stones.",
+    stone: "Round diamond in four claws on a band set with a row of diamonds. Lab-grown, center stone from 1 ct (D, VVS2, IGI), approx. 0.40 ct pavé side stones.",
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: PAVE_RING_PRICES,
@@ -900,7 +967,7 @@ const catalogItems: CatalogItem[] = [
     ],
     metalImages: solitaireRingMetalImages("round-pave-diamond-ring"),
     details: paveRingDetails("Round"),
-    materials: ["14K or 18K gold", "Lab-grown diamonds: IGI-certified center stone (D–E, VVS2) and approx. 0.40 ct pavé side stones"],
+    materials: ["14K or 18K gold", "Lab-grown diamonds: IGI-certified center stone (D, VVS2) and approx. 0.40 ct pavé side stones"],
     rank: 8,
     addedRank: -5,
   },
@@ -946,7 +1013,7 @@ const catalogItems: CatalogItem[] = [
     collections: ["engagement-bridal"],
     shapeGroup: "solitaire-diamond-ring",
     shape: "Emerald",
-    stone: "Emerald-cut diamond solitaire in four claws. Lab-grown, D–E color, IGI certified, from 1 ct.",
+    stone: "Emerald-cut diamond solitaire in four claws. Lab-grown, D color, IGI certified, from 1 ct.",
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
@@ -963,7 +1030,7 @@ const catalogItems: CatalogItem[] = [
     ],
     metalImages: solitaireRingMetalImages("emerald-solitaire-diamond-ring"),
     details: solitaireRingDetails("Emerald-cut"),
-    materials: ["14K or 18K gold", "Lab-grown diamond, D–E color, IGI certified"],
+    materials: ["14K or 18K gold", "Lab-grown diamond, D color, IGI certified"],
     rank: 10,
     addedRank: -7,
   },
@@ -977,7 +1044,7 @@ const catalogItems: CatalogItem[] = [
     band: "Plain Band",
     collections: ["engagement-bridal"],
     shape: "Emerald",
-    stone: "Emerald-cut diamond in a fully enclosed bezel on a slim plain band. Lab-grown, D–E color, IGI certified, from 1 ct.",
+    stone: "Emerald-cut diamond in a fully enclosed bezel on a slim plain band. Lab-grown, D color, IGI certified, from 1 ct.",
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: BEZEL_RING_PRICES,
@@ -997,7 +1064,7 @@ const catalogItems: CatalogItem[] = [
       return { ...sets, "14k Yellow Gold": yellow, "18k Yellow Gold": yellow };
     })(),
     details: solitaireRingDetails("Emerald-cut"),
-    materials: ["14K or 18K gold", "Lab-grown diamond, D–E color, IGI certified"],
+    materials: ["14K or 18K gold", "Lab-grown diamond, D color, IGI certified"],
     rank: 11,
     addedRank: -8,
   },
@@ -1011,7 +1078,7 @@ const catalogItems: CatalogItem[] = [
     band: "Split Shank",
     collections: ["engagement-bridal"],
     shape: "Emerald",
-    stone: "Emerald-cut diamond in four claws with a hidden diamond halo, on a split pavé band. Lab-grown, center stone from 1 ct (D–E, VVS2, IGI), approx. 0.40 ct pavé side stones.",
+    stone: "Emerald-cut diamond in four claws with a hidden diamond halo, on a split pavé band. Lab-grown, center stone from 1 ct (D, VVS2, IGI), approx. 0.40 ct pavé side stones.",
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: PAVE_RING_PRICES,
@@ -1027,7 +1094,7 @@ const catalogItems: CatalogItem[] = [
     ],
     metalImages: with18k(ringMetalImages("emerald-split-pave-diamond-ring")),
     details: paveRingDetails("Emerald-cut"),
-    materials: ["14K or 18K gold", "Lab-grown diamonds: IGI-certified center stone (D–E, VVS2) and approx. 0.40 ct pavé side stones"],
+    materials: ["14K or 18K gold", "Lab-grown diamonds: IGI-certified center stone (D, VVS2) and approx. 0.40 ct pavé side stones"],
     rank: 12,
     addedRank: -9,
   },
@@ -1105,7 +1172,7 @@ const catalogItems: CatalogItem[] = [
     band: "Split Shank",
     collections: ["engagement-bridal"],
     shape: "Pear",
-    stone: "Pear-shaped diamond in three claws on a split band set with pavé diamonds. Lab-grown, center stone from 1 ct (D–E, VVS2, IGI), approx. 0.40 ct pavé side stones.",
+    stone: "Pear-shaped diamond in three claws on a split band set with pavé diamonds. Lab-grown, center stone from 1 ct (D, VVS2, IGI), approx. 0.40 ct pavé side stones.",
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: PAVE_RING_PRICES,
@@ -1121,7 +1188,7 @@ const catalogItems: CatalogItem[] = [
     ],
     metalImages: with18k(ringMetalImages("pear-split-pave-diamond-ring", "-v2")),
     details: paveRingDetails("Pear"),
-    materials: ["14K or 18K gold", "Lab-grown diamonds: IGI-certified center stone (D–E, VVS2) and approx. 0.40 ct pavé side stones"],
+    materials: ["14K or 18K gold", "Lab-grown diamonds: IGI-certified center stone (D, VVS2) and approx. 0.40 ct pavé side stones"],
     rank: 15,
     addedRank: -12,
   },
@@ -1136,7 +1203,7 @@ const catalogItems: CatalogItem[] = [
     collections: ["engagement-bridal"],
     shapeGroup: "solitaire-diamond-ring",
     shape: "Pear",
-    stone: "Pear diamond solitaire in three claws on a tapered band. Lab-grown, D–E color, IGI certified, from 1 ct.",
+    stone: "Pear diamond solitaire in three claws on a tapered band. Lab-grown, D color, IGI certified, from 1 ct.",
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
@@ -1152,7 +1219,7 @@ const catalogItems: CatalogItem[] = [
     ],
     metalImages: solitaireRingMetalImages("pear-solitaire-diamond-ring"),
     details: solitaireRingDetails("Pear"),
-    materials: ["14K or 18K gold", "Lab-grown diamond, D–E color, IGI certified"],
+    materials: ["14K or 18K gold", "Lab-grown diamond, D color, IGI certified"],
     rank: 16,
     addedRank: -13,
   },
@@ -2289,7 +2356,7 @@ const catalogItems: CatalogItem[] = [
     collections: ["engagement-bridal"],
     shapeGroup: "solitaire-diamond-ring",
     shape: "Marquise",
-    stone: "Marquise diamond solitaire, set north-south, with V-claws on both points and two side claws on a tapered band. Lab-grown, D–E color, IGI certified, from 1 ct.",
+    stone: "Marquise diamond solitaire, set north-south, with V-claws on both points and two side claws on a tapered band. Lab-grown, D color, IGI certified, from 1 ct.",
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
@@ -2305,7 +2372,7 @@ const catalogItems: CatalogItem[] = [
     ],
     metalImages: solitaireRingMetalImages("marquise-solitaire-diamond-ring"),
     details: solitaireRingDetails("Marquise"),
-    materials: ["14K or 18K gold", "Lab-grown diamond, D–E color, IGI certified"],
+    materials: ["14K or 18K gold", "Lab-grown diamond, D color, IGI certified"],
     rank: 47,
     addedRank: -44,
   },
@@ -2320,7 +2387,7 @@ const catalogItems: CatalogItem[] = [
     collections: ["engagement-bridal"],
     shapeGroup: "solitaire-diamond-ring",
     shape: "Radiant",
-    stone: "Radiant-cut diamond solitaire in four claws on a tapered band. Lab-grown, D–E color, IGI certified, from 1 ct.",
+    stone: "Radiant-cut diamond solitaire in four claws on a tapered band. Lab-grown, D color, IGI certified, from 1 ct.",
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
@@ -2336,7 +2403,7 @@ const catalogItems: CatalogItem[] = [
     ],
     metalImages: solitaireRingMetalImages("radiant-solitaire-diamond-ring"),
     details: solitaireRingDetails("Radiant"),
-    materials: ["14K or 18K gold", "Lab-grown diamond, D–E color, IGI certified"],
+    materials: ["14K or 18K gold", "Lab-grown diamond, D color, IGI certified"],
     rank: 48,
     addedRank: -45,
   },
@@ -2351,7 +2418,7 @@ const catalogItems: CatalogItem[] = [
     collections: ["engagement-bridal"],
     shapeGroup: "solitaire-diamond-ring",
     shape: "Cushion",
-    stone: "Cushion-cut diamond solitaire in four claws on a tapered band. Lab-grown, D–E color, IGI certified, from 1 ct.",
+    stone: "Cushion-cut diamond solitaire in four claws on a tapered band. Lab-grown, D color, IGI certified, from 1 ct.",
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
@@ -2367,7 +2434,7 @@ const catalogItems: CatalogItem[] = [
     ],
     metalImages: solitaireRingMetalImages("cushion-solitaire-diamond-ring"),
     details: solitaireRingDetails("Cushion"),
-    materials: ["14K or 18K gold", "Lab-grown diamond, D–E color, IGI certified"],
+    materials: ["14K or 18K gold", "Lab-grown diamond, D color, IGI certified"],
     rank: 49,
     addedRank: -46,
   },
@@ -2382,7 +2449,7 @@ const catalogItems: CatalogItem[] = [
     collections: ["engagement-bridal"],
     shapeGroup: "solitaire-diamond-ring",
     shape: "Asscher",
-    stone: "Asscher-cut diamond solitaire in four claws on a tapered band. Lab-grown, D–E color, IGI certified, from 1 ct.",
+    stone: "Asscher-cut diamond solitaire in four claws on a tapered band. Lab-grown, D color, IGI certified, from 1 ct.",
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
@@ -2398,7 +2465,7 @@ const catalogItems: CatalogItem[] = [
     ],
     metalImages: solitaireRingMetalImages("asscher-solitaire-diamond-ring"),
     details: solitaireRingDetails("Asscher"),
-    materials: ["14K or 18K gold", "Lab-grown diamond, D–E color, IGI certified"],
+    materials: ["14K or 18K gold", "Lab-grown diamond, D color, IGI certified"],
     rank: 50,
     addedRank: -47,
   },
@@ -2413,7 +2480,7 @@ const catalogItems: CatalogItem[] = [
     collections: ["engagement-bridal"],
     shapeGroup: "solitaire-diamond-ring",
     shape: "Princess",
-    stone: "Princess-cut diamond solitaire in four corner claws on a tapered band. Lab-grown, D–E color, IGI certified, from 1 ct.",
+    stone: "Princess-cut diamond solitaire in four corner claws on a tapered band. Lab-grown, D color, IGI certified, from 1 ct.",
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
@@ -2429,7 +2496,7 @@ const catalogItems: CatalogItem[] = [
     ],
     metalImages: solitaireRingMetalImages("princess-solitaire-diamond-ring"),
     details: solitaireRingDetails("Princess"),
-    materials: ["14K or 18K gold", "Lab-grown diamond, D–E color, IGI certified"],
+    materials: ["14K or 18K gold", "Lab-grown diamond, D color, IGI certified"],
     rank: 51,
     addedRank: -48,
   },
@@ -2444,7 +2511,7 @@ const catalogItems: CatalogItem[] = [
     collections: ["engagement-bridal"],
     shapeGroup: "solitaire-diamond-ring",
     shape: "Heart",
-    stone: "Heart-shaped diamond solitaire with a V-claw at the point on a tapered band. Lab-grown, D–E color, IGI certified, from 1 ct.",
+    stone: "Heart-shaped diamond solitaire with a V-claw at the point on a tapered band. Lab-grown, D color, IGI certified, from 1 ct.",
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: SOLITAIRE_RING_PRICES,
@@ -2460,7 +2527,7 @@ const catalogItems: CatalogItem[] = [
     ],
     metalImages: solitaireRingMetalImages("heart-solitaire-diamond-ring"),
     details: solitaireRingDetails("Heart"),
-    materials: ["14K or 18K gold", "Lab-grown diamond, D–E color, IGI certified"],
+    materials: ["14K or 18K gold", "Lab-grown diamond, D color, IGI certified"],
     rank: 52,
     addedRank: -49,
   },
@@ -2495,6 +2562,7 @@ const catalogItems: CatalogItem[] = [
   {
     // PRODUCT 54 — three stones side by side: white pear, yellow emerald-cut centre set on a diagonal, white round (054 and 055 share the design)
     slug: "yellow-emerald-three-stone-diamond-necklace",
+    centerCarat: 1.5, // main stone weight: turns on Choose Your Diamond
     name: "Yellow Emerald Three-Stone Diamond Necklace",
     price: THREE_STONE_NECKLACE_PRICES["14k White Gold"], // 14K — shown as "From $1,499"
     type: "Necklaces",
@@ -2519,6 +2587,7 @@ const catalogItems: CatalogItem[] = [
   {
     // PRODUCT 55 — three stones side by side: white pear, blue emerald-cut centre set on a diagonal, white round (054 and 055 share the design)
     slug: "blue-emerald-three-stone-diamond-necklace",
+    centerCarat: 1.5, // main stone weight: turns on Choose Your Diamond
     name: "Blue Emerald Three-Stone Diamond Necklace",
     price: THREE_STONE_NECKLACE_PRICES["14k White Gold"], // 14K — shown as "From $1,499"
     type: "Necklaces",
@@ -2580,6 +2649,7 @@ const catalogItems: CatalogItem[] = [
   {
     // PRODUCT 57 — two stones in the chain: a sideways canary yellow pear (point to the left) and a small white round in a bezel; 14k yellow gold only
     slug: "yellow-pear-two-stone-diamond-necklace",
+    centerCarat: 1.5, // main stone weight: turns on Choose Your Diamond
     name: "Yellow Pear Two-Stone Diamond Necklace",
     price: 1099,
     type: "Necklaces",
@@ -2640,6 +2710,7 @@ const catalogItems: CatalogItem[] = [
   {
     // PRODUCT 59 — two-necklace layering set: yellow gold crescent-moon bezel solitaire + white gold four-diamond flower pendant
     slug: "moon-flower-layered-diamond-necklace",
+    centerCarat: 1, // main stone weight: turns on Choose Your Diamond
     name: "Moon & Flower Layered Diamond Necklace",
     price: 699, // lowest of sizePrices — shown as "From $699"
     sizePrices: { "Moon necklace": 699, "Flower necklace": 899, "Both necklaces": 1499 }, // set price: $99 off buying the two separately
@@ -3104,6 +3175,7 @@ const catalogItems: CatalogItem[] = [
   },  {
     // PRODUCT 75 — snowflake cluster ring: round centre diamond ringed by eight outward-pointing pear diamonds, split pavé band
     slug: "snowflake-cluster-diamond-ring",
+    centerCarat: 1, // main stone weight: turns on Choose Your Diamond
     name: "Snowflake Cluster Diamond Ring",
     price: 1399, // 14K — shown as "From $1,399" (raised $100 on 2026-11-27, was 1,299 / 1,499 in 18K)
     type: "Rings",
@@ -3246,7 +3318,7 @@ const catalogItems: CatalogItem[] = [
     collections: ["engagement-bridal"],
     shapeGroup: "halo-diamond-ring",
     shape: "Marquise",
-    stone: "Marquise diamond, set north-south with V-claws on both points, framed by a halo of diamonds on a pavé band. Lab-grown, center stone from 1 ct (D–E, VVS2, IGI), approx. 0.40 ct side stones.",
+    stone: "Marquise diamond, set north-south with V-claws on both points, framed by a halo of diamonds on a pavé band. Lab-grown, center stone from 1 ct (D, VVS2, IGI), approx. 0.40 ct side stones.",
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: HALO_RING_PRICES,
@@ -3276,7 +3348,7 @@ const catalogItems: CatalogItem[] = [
     collections: ["engagement-bridal"],
     shapeGroup: "halo-diamond-ring",
     shape: "Radiant",
-    stone: "Radiant-cut diamond in four claws, framed by a halo of diamonds on a pavé band. Lab-grown, center stone from 1 ct (D–E, VVS2, IGI), approx. 0.40 ct side stones.",
+    stone: "Radiant-cut diamond in four claws, framed by a halo of diamonds on a pavé band. Lab-grown, center stone from 1 ct (D, VVS2, IGI), approx. 0.40 ct side stones.",
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: HALO_RING_PRICES,
@@ -3306,7 +3378,7 @@ const catalogItems: CatalogItem[] = [
     collections: ["engagement-bridal"],
     shapeGroup: "halo-diamond-ring",
     shape: "Cushion",
-    stone: "Cushion-cut diamond in four claws, framed by a halo of diamonds on a pavé band. Lab-grown, center stone from 1 ct (D–E, VVS2, IGI), approx. 0.40 ct side stones.",
+    stone: "Cushion-cut diamond in four claws, framed by a halo of diamonds on a pavé band. Lab-grown, center stone from 1 ct (D, VVS2, IGI), approx. 0.40 ct side stones.",
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: HALO_RING_PRICES,
@@ -3336,7 +3408,7 @@ const catalogItems: CatalogItem[] = [
     collections: ["engagement-bridal"],
     shapeGroup: "halo-diamond-ring",
     shape: "Asscher",
-    stone: "Asscher-cut diamond in four claws, framed by a halo of diamonds on a pavé band. Lab-grown, center stone from 1 ct (D–E, VVS2, IGI), approx. 0.40 ct side stones.",
+    stone: "Asscher-cut diamond in four claws, framed by a halo of diamonds on a pavé band. Lab-grown, center stone from 1 ct (D, VVS2, IGI), approx. 0.40 ct side stones.",
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: HALO_RING_PRICES,
@@ -3366,7 +3438,7 @@ const catalogItems: CatalogItem[] = [
     collections: ["engagement-bridal"],
     shapeGroup: "halo-diamond-ring",
     shape: "Princess",
-    stone: "Princess-cut diamond in four corner claws, framed by a halo of diamonds on a pavé band. Lab-grown, center stone from 1 ct (D–E, VVS2, IGI), approx. 0.40 ct side stones.",
+    stone: "Princess-cut diamond in four corner claws, framed by a halo of diamonds on a pavé band. Lab-grown, center stone from 1 ct (D, VVS2, IGI), approx. 0.40 ct side stones.",
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: HALO_RING_PRICES,
@@ -3395,7 +3467,7 @@ const catalogItems: CatalogItem[] = [
     collections: ["engagement-bridal"],
     shapeGroup: "halo-diamond-ring",
     shape: "Heart",
-    stone: "Heart-shaped diamond with a V-claw at the point, framed by a halo of diamonds on a pavé band. Lab-grown, center stone from 1 ct (D–E, VVS2, IGI), approx. 0.40 ct side stones.",
+    stone: "Heart-shaped diamond with a V-claw at the point, framed by a halo of diamonds on a pavé band. Lab-grown, center stone from 1 ct (D, VVS2, IGI), approx. 0.40 ct side stones.",
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS,
     metalCaratPrices: HALO_RING_PRICES,
@@ -3639,42 +3711,777 @@ const catalogItems: CatalogItem[] = [
     addedRank: -99,
   },
   {
-    // PRODUCT 103 — vintage-style marquise centre diamond, a light pink trillion diamond on each side and a scattered
-    // cluster of tiny round diamonds, leaf-engraved shoulders, plain band; yellow gold only (the colour in the
-    // user's reference, 2026-12-14). New-ring standard: SKU shot (also first in the gallery) + on-hand shot.
+    // PRODUCT 103, the Rosalind — vintage-style marquise lab-grown centre diamond, a light pink trillion diamond on
+    // each side (origin not stated, user 2026-12-14) and a scattered cluster of tiny round diamonds, leaf-engraved
+    // shoulders, plain band; yellow gold only (the colour in the user's reference). New-ring standard: SKU shot
+    // (also first in the gallery) + on-hand shot. Its own prices: ROSALIND_RING_PRICES, 30% off.
     slug: "marquise-pink-trillion-diamond-ring",
-    name: "Marquise Diamond Ring with Pink Trillion Side Stones",
-    price: THREE_STONE_RING_PRICES["14k Yellow Gold"]["1ct"], // priced like the three-stone rings — shown as "From $1,279"
+    name: "The Rosalind Marquise Diamond Ring",
+    price: ROSALIND_RING_PRICES["9k Yellow Gold"]["1ct"], // shown as "From $1,856", $1,299 after the 30%
     type: "Rings",
     ringStyle: "Three-Stone & Side Stones",
     band: "Plain Band",
     collections: ["engagement-bridal"],
     shape: "Marquise",
-    stone: "A marquise-cut lab-grown diamond set north-south in fine claws, flanked by a light pink trillion-cut lab-grown diamond on each side and a scattered starburst cluster of tiny round diamonds, on a slim band with leaf-engraved shoulders. Center stone from 1 ct; made in 14K or 18K yellow gold. [Side stone weights — to be provided]",
+    stone: "A marquise-cut lab-grown diamond set north-south in fine claws, flanked by a light pink trillion-cut diamond on each side and a scattered starburst cluster of tiny round diamonds, on a slim band with leaf-engraved shoulders. Center stone from 1 ct; made in 9K, 14K or 18K yellow gold. [Side stone weights — to be provided]",
     stoneGroup: "Diamond",
-    metals: ["14k Yellow Gold", "18k Yellow Gold"],
-    metalCaratPrices: THREE_STONE_RING_PRICES,
-    saleUsdOff: THREE_STONE_RING_SALE_USD_OFF,
-    defaultMetal: "14k Yellow Gold",
+    metals: ["9k Yellow Gold", "14k Yellow Gold", "18k Yellow Gold"],
+    metalCaratPrices: ROSALIND_RING_PRICES,
+    salePercentOff: ROSALIND_SALE_PERCENT_OFF,
+    defaultMetal: "9k Yellow Gold",
     sizes: RING_SIZES,
     carats: CARATS,
     images: [
       { src: "/images/catalog/marquise-pink-trillion-diamond-ring/01-sku.webp", kind: "sku" },
       { src: "/images/catalog/marquise-pink-trillion-diamond-ring/01-sku.webp", kind: "detail" },
-      // white velvet ring box held up in sunlight (user's reference composition, 2026-12-14)
-      { src: "/images/catalog/marquise-pink-trillion-diamond-ring/02-box-v12.webp", kind: "detail" },
       { src: "/images/catalog/marquise-pink-trillion-diamond-ring/05-on-hand-v3.webp", kind: "on-body" },
+      // white velvet ring box held up in sunlight (user's reference composition, 2026-12-14); kind "on-body" so it
+      // fills its panel like the hand shot instead of sitting inset like a product shot
+      { src: "/images/catalog/marquise-pink-trillion-diamond-ring/02-box-v12.webp", kind: "on-body" },
+    ],
+    // Details as one short paragraph in the style of the user's reference (2026-12-14), then the pricing note.
+    details: [
+      "The Rosalind features a marquise lab-grown center stone set north-south in fine claws, paired with a light pink trillion-cut diamond on each side for a soft, vintage-inspired touch of color. A scattered starburst of tiny accent diamonds and leaf-engraved shoulders add a subtle touch of sparkle and timeless charm.",
+      "The price includes the lab-grown center diamond from 1 ct and may vary with the current gold price and ring size.",
+    ],
+    materials: ["9K, 14K or 18K yellow gold", "Lab-grown marquise center diamond", "Pink trillion-cut diamonds and round accent diamonds"],
+    rank: -293, // shown first (user, 2026-12-14)
+    addedRank: -293,
+  },
+  // ---- Ring stacks (user, 2026-12-14, after a Pride Diamonds "viral ring stacks" reference) ----
+  // Three rings designed to be worn together, each sold on its own and together as a stack (data/stacks.ts,
+  // /stacks). Yellow gold only (the colour in the reference). Band prices are an assumption — to be confirmed.
+  // Designs follow the reference exactly (user, 2026-12-14); SKU shots only for now, no on-hand photos yet.
+  // The set is the Aurelia Ring Stack (fourth product below); the Ring Stacks section is /stacks. Details below
+  // follow the reference listing: 1 ct D VS1 oval, 1.8 mm engraved band; 1.6 mm chevron band pavé-set along
+  // half its length (50% eternity); crown band shown in 14K yellow gold.
+  {
+    // PRODUCT 104 — the engagement ring of the oval crown stack: oval centre diamond in four claws, three small
+    // round diamonds on each shoulder, hand-engraved wheat pattern down a slim band. Priced like the
+    // three-stone / side-stone rings (14K 1 ct $1,279, sold at $899). SKU shot only for now.
+    slug: "oval-hand-engraved-diamond-ring",
+    name: "Oval Hand-Engraved Diamond Ring",
+    price: THREE_STONE_RING_PRICES_PLUS_100_9K["9k Yellow Gold"]["1ct"], // lowest option — shown as "From $1,379"
+    type: "Rings",
+    ringStyle: "Three-Stone & Side Stones",
+    band: "Plain Band",
+    collections: ["engagement-bridal"],
+    shape: "Oval",
+    stone: "An oval-cut lab-grown diamond in four claws, with three small round lab-grown diamonds on each shoulder and a hand-engraved wheat pattern running down the slim band. Lab-grown diamond, from 1 ct. Worn on its own or with the chevron pavé band and the marquise leaf crown band as a stack.",
+    stoneGroup: "Diamond",
+    metals: YELLOW_GOLD_9K_METALS, // 9K added 2026-12-14
+    metalCaratPrices: THREE_STONE_RING_PRICES_PLUS_100_9K, // +$100 (user, 2026-12-14)
+    saleUsdOff: THREE_STONE_RING_SALE_USD_OFF,
+    defaultMetal: "9k Yellow Gold",
+    sizes: RING_SIZES,
+    carats: CARATS,
+    images: [
+      { src: "/images/catalog/oval-hand-engraved-diamond-ring/01-sku.webp", kind: "sku" },
+      { src: "/images/catalog/oval-hand-engraved-diamond-ring/01-sku.webp", kind: "detail" },
+      { src: "/images/catalog/oval-hand-engraved-diamond-ring/03-profile.webp", kind: "detail" }, // side view along the engraved band (user, 2026-12-14)
     ],
     details: [
-      "Marquise-cut lab-grown centre diamond in fine claws, from 1 ct",
-      "A light pink trillion-cut lab-grown diamond on each side",
-      "Starburst cluster of tiny round lab-grown diamonds around the centre stone",
-      "Slim band with leaf-engraved shoulders",
+      "Centre stone: oval-cut lab-grown diamond, D colour, VS1 clarity, from 1 ct",
+      "Set north-south in four claws",
+      "Three small round lab-grown diamonds on each shoulder",
+      "Hand-engraved wheat pattern with milgrain edges along the band",
+      "Band width: 1.8 mm",
+      "Part of the Aurelia Ring Stack, with the Chevron Pavé Band and the Marquise Leaf Crown Band",
       "Prices may vary with the current gold price and ring size.",
     ],
-    materials: ["14K or 18K yellow gold", "Lab-grown diamonds"],
-    rank: 102,
-    addedRank: -100,
+    materials: ["9K, 14K or 18K yellow gold", "Lab-grown diamonds"],
+    rank: -294, // shown first (user, 2026-12-14)
+    addedRank: -294,
+  },
+  {
+    // PRODUCT 105 — the chevron band of the stack: a slim V-shaped band, pavé-set with small round diamonds along
+    // the top half, that sits under the oval ring. List $699 in 14K, $899 in 18K; sold at a fixed $150 off ($549).
+    slug: "chevron-pave-diamond-band",
+    name: "Chevron Pavé Diamond Band",
+    price: 699, // 9K, the lowest option
+    metalPrices: { "9k Yellow Gold": 699, "14k Yellow Gold": 899, "18k Yellow Gold": 1099 }, // 9K, +$200 in 14K, +$400 in 18K (user, 2026-12-14)
+    saleUsdOff: 150,
+    type: "Rings",
+    ringStyle: "Pavé",
+    band: "Pavé Band",
+    collections: ["engagement-bridal"],
+    stone: "A slim V-shaped band, pavé-set with small round lab-grown diamonds along the top half, shaped to sit under an engagement ring. Worn on its own, with the Oval Hand-Engraved Diamond Ring, or as the middle ring of the stack.",
+    stoneGroup: "Diamond",
+    metals: ["9k Yellow Gold", "14k Yellow Gold", "18k Yellow Gold"],
+    defaultMetal: "9k Yellow Gold",
+    sizes: RING_SIZES,
+    images: [
+      { src: "/images/catalog/chevron-pave-diamond-band/01-sku.webp", kind: "sku" },
+      { src: "/images/catalog/chevron-pave-diamond-band/01-sku.webp", kind: "detail" },
+    ],
+    details: [
+      "V-shaped band, pavé-set with small round lab-grown diamonds along half its length (50% eternity)",
+      "Band width: 1.6 mm",
+      "The V is shaped to sit flush under an engagement ring",
+      "Part of the Aurelia, Rosalie and Juliette Ring Stacks",
+      "Also part of the Juliette Ring Stack, with the Round Ivy Vine Diamond Ring and the Fairy Blossom Diamond Band",
+      "Prices may vary with the current gold price and ring size.",
+    ],
+    materials: ["9K, 14K or 18K yellow gold", "Lab-grown diamonds"],
+    rank: 104,
+    addedRank: -102,
+  },
+  {
+    // PRODUCT 106 — the crown band of the stack: a contoured band that rises to a point, set with a marquise diamond
+    // at the peak between two engraved gold leaves, a marquise diamond and a small round diamond on each side, and
+    // milgrain scrollwork. List $899 in 14K, $1,099 in 18K; sold at a fixed $200 off ($699).
+    slug: "marquise-leaf-crown-diamond-band",
+    name: "Marquise Leaf Crown Diamond Band",
+    price: 999, // 9K, the lowest option
+    metalPrices: { "9k Yellow Gold": 999, "14k Yellow Gold": 1199, "18k Yellow Gold": 1399 }, // 9K, +$200 in 14K, +$400 in 18K (user, 2026-12-14)
+    saleUsdOff: 200,
+    type: "Rings",
+    ringStyle: "Statement",
+    band: "Plain Band",
+    collections: ["engagement-bridal"],
+    shape: "Marquise",
+    stone: "A contoured band that rises to a point, set with a marquise-cut lab-grown diamond at the peak between two engraved gold leaves, a marquise diamond and a small round diamond on each side, and milgrain scrollwork along the curve. Worn on its own, under an engagement ring, or as the bottom ring of the stack.",
+    stoneGroup: "Diamond",
+    metals: ["9k Yellow Gold", "14k Yellow Gold", "18k Yellow Gold"],
+    defaultMetal: "9k Yellow Gold",
+    sizes: RING_SIZES,
+    images: [
+      { src: "/images/catalog/marquise-leaf-crown-diamond-band/01-sku.webp", kind: "sku" },
+      { src: "/images/catalog/marquise-leaf-crown-diamond-band/01-sku.webp", kind: "detail" },
+    ],
+    details: [
+      "Contoured crown band with a marquise-cut lab-grown diamond at the peak, between two engraved gold leaves",
+      "A marquise and a small round lab-grown diamond on each side, joined by openwork scrolls with milgrain",
+      "The curve is shaped to sit flush under an engagement ring",
+      "Shown in 14K yellow gold",
+      "Part of the Aurelia Ring Stack, with the Oval Hand-Engraved Diamond Ring and the Chevron Pavé Band",
+      "Prices may vary with the current gold price and ring size.",
+    ],
+    materials: ["9K, 14K or 18K yellow gold", "Lab-grown diamonds"],
+    rank: 105,
+    addedRank: -103,
+  },
+  {
+    // PRODUCT 107 — the Aurelia Ring Stack: the three rings above sold as one set (user, 2026-12-14). Its page
+    // shows the stack configurator (StackSet) in place of the usual options, so each ring goes into the bag as
+    // its own line at its own price and sale; the prices here are the sums (14K 1 ct: $2,877 list, $2,147 sale),
+    // so the grid card and the price line read "From $2,147".
+    slug: "aurelia-ring-stack",
+    name: "Aurelia Ring Stack",
+    stack: "aurelia",
+    price: AURELIA_STACK_PRICES["9k Yellow Gold"]["1ct"],
+    type: "Rings",
+    collections: ["engagement-bridal"],
+    shape: "Oval",
+    stone: "Three rings designed to be worn together: the Oval Hand-Engraved Diamond Ring (oval lab-grown diamond, D colour, VS1 clarity, from 1 ct, on a hand-engraved band) between the Chevron Pavé Band above it and the Marquise Leaf Crown Band below. Each ring is also sold on its own.",
+    stoneGroup: "Diamond",
+    metals: YELLOW_GOLD_9K_METALS, // 9K added 2026-12-14
+    metalCaratPrices: AURELIA_STACK_PRICES,
+    saleUsdOff: AURELIA_STACK_SALE_USD_OFF,
+    defaultMetal: "9k Yellow Gold",
+    sizes: RING_SIZES,
+    carats: CARATS,
+    images: [
+      { src: "/images/stacks/aurelia/01-sku-v2.webp", kind: "sku" },
+      { src: "/images/stacks/aurelia/01-sku-v2.webp", kind: "detail" },
+    ],
+    details: [
+      "Three rings: Oval Hand-Engraved Diamond Ring, Chevron Pavé Band and Marquise Leaf Crown Band",
+      "Worn from the fingertip down: the oval ring, the chevron band hugging under its setting, then the crown band",
+      "Centre stone: oval-cut lab-grown diamond, D colour, VS1 clarity, from 1 ct",
+      "Every ring made in the same metal and ring size; open a ring to choose it differently",
+      "Each ring can be bought on its own",
+      "Prices may vary with the current gold price and ring size.",
+    ],
+    materials: ["9K, 14K or 18K yellow gold", "Lab-grown diamonds"],
+    rank: 106,
+    addedRank: -104,
+  },
+  {
+    // PRODUCT 108 — first ring of the Rosalie Ring Stack (user, 2026-12-14): marquise centre stone on gold vine
+    // shoulders. Priced like the other engagement ring with side stones (THREE_STONE_RING_PRICES).
+    slug: "marquise-vine-diamond-ring",
+    name: "Marquise Vine Diamond Ring",
+    price: THREE_STONE_RING_PRICES_PLUS_100_9K["9k Yellow Gold"]["1ct"],
+    type: "Rings",
+    ringStyle: "Three-Stone & Side Stones",
+    band: "Plain Band",
+    collections: ["engagement-bridal"],
+    shape: "Marquise",
+    stone: "A marquise-cut lab-grown diamond held in claws, with curling gold vines on each shoulder carrying small marquise and round lab-grown diamonds, on a slim polished band with a vintage feel. Lab-grown diamond, from 1 ct. Worn on its own or as the top ring of the Rosalie stack.",
+    stoneGroup: "Diamond",
+    metals: YELLOW_GOLD_9K_METALS, // 9K added 2026-12-14
+    metalCaratPrices: THREE_STONE_RING_PRICES_PLUS_100_9K, // +$100 (user, 2026-12-14)
+    saleUsdOff: THREE_STONE_RING_SALE_USD_OFF,
+    defaultMetal: "9k Yellow Gold",
+    sizes: RING_SIZES,
+    carats: CARATS,
+    images: [
+      { src: "/images/catalog/marquise-vine-diamond-ring/01-sku-v3.webp", kind: "sku" },
+      { src: "/images/catalog/marquise-vine-diamond-ring/01-sku-v3.webp", kind: "detail" },
+      { src: "/images/catalog/marquise-vine-diamond-ring/02-detail-v3.webp", kind: "detail" },
+    ],
+    details: [
+      "Centre stone: marquise-cut lab-grown diamond, D colour, VS1 clarity, from 1 ct",
+      "Set north-south in claws",
+      "Gold vine shoulders with small marquise and round lab-grown diamonds",
+      "Slim polished band",
+      "Part of the Rosalie Ring Stack, with the Chevron Pavé Band and the Pink & Purple Sapphire Blossom Band",
+      "Prices may vary with the current gold price and ring size.",
+    ],
+    materials: ["9K, 14K or 18K yellow gold", "Lab-grown diamonds"],
+    rank: -295, // shown first (user, 2026-12-14)
+    addedRank: -295,
+  },
+  {
+    // PRODUCT 110
+    slug: "sapphire-blossom-band",
+    name: "Pink & Purple Sapphire Blossom Band",
+    price: 899, // 9K, the lowest option
+    metalPrices: { "9k Yellow Gold": 899, "14k Yellow Gold": 1099, "18k Yellow Gold": 1299 }, // 9K, +$200 in 14K, +$400 in 18K (user, 2026-12-14)
+    saleUsdOff: 200,
+    type: "Rings",
+    ringStyle: "Statement",
+    band: "Plain Band",
+    collections: ["engagement-bridal"],
+    stone: "A V-shaped crown band with milgrain edges and curling gold scrolls, set with small round purple and pink sapphires around a pointed gold bud. Worn on its own or as the bottom ring of the Rosalie stack.",
+    stoneGroup: "Sapphire",
+    metals: ["9k Yellow Gold", "14k Yellow Gold", "18k Yellow Gold"],
+    defaultMetal: "9k Yellow Gold",
+    sizes: RING_SIZES,
+    images: [
+      { src: "/images/catalog/sapphire-blossom-band/01-sku-v3.webp", kind: "sku" },
+      { src: "/images/catalog/sapphire-blossom-band/01-sku-v3.webp", kind: "detail" },
+    ],
+    details: [
+      "Contoured V band with milgrain edges and openwork scrolls",
+      "Small round purple sapphires, with pink sapphire leaves beside a pointed gold bud",
+      "Band width: 1.6 mm",
+      "Part of the Rosalie Ring Stack, with the Marquise Vine Diamond Ring and the Chevron Pavé Band",
+      "Colour may vary slightly from stone to stone.",
+      "Prices may vary with the current gold price and ring size.",
+    ],
+    materials: ["9K, 14K or 18K yellow gold", "Pink and purple sapphires"],
+    rank: 109,
+    addedRank: -108,
+  },
+  {
+    // PRODUCT 111 — the Rosalie Ring Stack: the three rings above as one set. Same ring prices as the Aurelia
+    // stack (engagement ring + $699 chevron + $899 crown band), so its price table and sale are shared.
+    slug: "rosalie-ring-stack",
+    name: "Rosalie Ring Stack",
+    stack: "rosalie",
+    price: STACK_WITH_CHEVRON_PRICES["9k Yellow Gold"]["1ct"],
+    type: "Rings",
+    collections: ["engagement-bridal"],
+    shape: "Marquise",
+    stone: "Three rings designed to be worn together: the Marquise Vine Diamond Ring (marquise lab-grown diamond, D colour, VS1 clarity, from 1 ct), the Chevron Pavé Band beneath it and the Pink & Purple Sapphire Blossom Band below. Each ring is also sold on its own.",
+    stoneGroup: "Diamond",
+    metals: YELLOW_GOLD_9K_METALS, // 9K added 2026-12-14
+    metalCaratPrices: STACK_WITH_CHEVRON_PRICES,
+    saleUsdOff: AURELIA_STACK_SALE_USD_OFF,
+    defaultMetal: "9k Yellow Gold",
+    sizes: RING_SIZES,
+    carats: CARATS,
+    images: [
+      { src: "/images/stacks/rosalie/01-sku-v5.webp", kind: "sku" },
+      { src: "/images/stacks/rosalie/01-sku-v5.webp", kind: "detail" },
+    ],
+    details: [
+      "Three rings: Marquise Vine Diamond Ring, Chevron Pavé Band and Pink & Purple Sapphire Blossom Band",
+      "Worn from the fingertip down: the marquise ring, the chevron band, then the sapphire blossom band",
+      "Centre stone: marquise-cut lab-grown diamond, D colour, VS1 clarity, from 1 ct",
+      "Every ring made in the same metal and ring size; open a ring to choose it differently",
+      "Each ring can be bought on its own",
+      "Prices may vary with the current gold price and ring size.",
+    ],
+    materials: ["9K, 14K or 18K yellow gold", "Lab-grown diamonds", "Pink and purple sapphires"],
+    rank: 110,
+    addedRank: -109,
+  },
+  // ---------- Isabelle Ring Stack (user, 2026-12-14, PBD "Georgia Marquise Pave Lace Set" reference) ----------
+  // Four products like the Aurelia stack: three rings and the set. SKU shots only (the marquise ring also gets the
+  // reference's side view); yellow gold, the colour in the reference, with a vintage hand-engraved / beaded feel.
+  // Details written as a short paragraph in the user's reference style (2026-12-14).
+  {
+    // PRODUCT 112 — the engagement ring of the stack: marquise centre diamond set north-south in six fine claws inside
+    // a milgrain-edged gallery frame, slim band hand-engraved with scrolling foliage and milgrain edges. Priced like
+    // the Aurelia ring (three-stone pricing: 14K 1 ct $1,279, sold at $899).
+    slug: "marquise-hand-engraved-diamond-ring",
+    name: "Marquise Hand-Engraved Diamond Ring",
+    price: THREE_STONE_RING_PRICES_PLUS_100_9K["9k Yellow Gold"]["1ct"], // lowest option — shown as "From $1,379"
+    type: "Rings",
+    ringStyle: "Solitaire",
+    band: "Plain Band",
+    collections: ["engagement-bridal"],
+    shape: "Marquise",
+    stone: "A marquise-cut lab-grown diamond set north-south in six fine claws, framed by a milgrain edge, on a slim band hand-engraved with scrolling foliage. Lab-grown diamond, from 1 ct. Worn on its own or with the Classic Pavé Band and the Beaded Lace Band as a stack.",
+    stoneGroup: "Diamond",
+    metals: YELLOW_GOLD_9K_METALS, // 9K added 2026-12-14
+    metalCaratPrices: THREE_STONE_RING_PRICES_PLUS_100_9K, // +$100 (user, 2026-12-14)
+    saleUsdOff: THREE_STONE_RING_SALE_USD_OFF,
+    defaultMetal: "9k Yellow Gold",
+    sizes: RING_SIZES,
+    carats: CARATS,
+    images: [
+      { src: "/images/catalog/marquise-hand-engraved-diamond-ring/01-sku.webp", kind: "sku" },
+      { src: "/images/catalog/marquise-hand-engraved-diamond-ring/01-sku.webp", kind: "detail" },
+      { src: "/images/catalog/marquise-hand-engraved-diamond-ring/03-profile.webp", kind: "detail" }, // side view along the engraved band, as in the reference
+    ],
+    details: [
+      "The Marquise Hand-Engraved Ring features a marquise center stone set north-south in six fine claws and framed by a delicate milgrain edge, paired with a hand-engraved band for vintage-inspired detail. Scrolling foliage and milgrain borders run the length of the band for a subtle touch of heirloom charm.",
+      "Band width: 2.0 mm",
+      "Part of the Isabelle Ring Stack, with the Classic Pavé Band and the Beaded Lace Band",
+      "The price includes the lab-grown center diamond from 1 ct and may vary with the current gold price and ring size.",
+    ],
+    materials: ["9K, 14K or 18K yellow gold", "Lab-grown diamonds"],
+    rank: -296, // shown first (user, 2026-12-14)
+    addedRank: -296,
+  },
+  {
+    // PRODUCT 113 — the pavé band of the stack: a slim 1.8 mm band pavé-set with one row of small round diamonds
+    // along its top half (50% eternity). List $649 in 14K, $849 in 18K; sold at a fixed $150 off ($499).
+    slug: "classic-pave-diamond-band",
+    name: "Classic Pavé Diamond Band",
+    price: 649, // 9K, the lowest option
+    metalPrices: { "9k Yellow Gold": 649, "14k Yellow Gold": 849, "18k Yellow Gold": 1049 }, // 9K, +$200 in 14K, +$400 in 18K (user, 2026-12-14)
+    saleUsdOff: 150,
+    type: "Rings",
+    ringStyle: "Pavé",
+    band: "Pavé Band",
+    collections: ["engagement-bridal"],
+    stone: "A slim 1.8 mm band, pavé-set with a single row of small round lab-grown diamonds along the top half. Worn on its own, with the Marquise Hand-Engraved Diamond Ring, or as the middle ring of the stack.",
+    stoneGroup: "Diamond",
+    metals: ["9k Yellow Gold", "14k Yellow Gold", "18k Yellow Gold"],
+    defaultMetal: "9k Yellow Gold",
+    sizes: RING_SIZES,
+    images: [
+      { src: "/images/catalog/classic-pave-diamond-band/01-sku.webp", kind: "sku" },
+      { src: "/images/catalog/classic-pave-diamond-band/01-sku.webp", kind: "detail" },
+    ],
+    details: [
+      "The Classic Pavé Band features a single row of small round diamonds pavé-set along half the band (50% eternity), with the lower half left in polished gold so it sits comfortably on the finger. A slim 1.8 mm profile that pairs with any engagement ring.",
+      "Band width: 1.8 mm",
+      "Part of the Isabelle Ring Stack, with the Marquise Hand-Engraved Diamond Ring and the Beaded Lace Band",
+      "Prices may vary with the current gold price and ring size.",
+    ],
+    materials: ["9K, 14K or 18K yellow gold", "Lab-grown diamonds"],
+    rank: 112,
+    addedRank: -111,
+  },
+  {
+    // PRODUCT 114 — the lace band of the stack: a 3.3 mm band whose top half is an openwork row of tiny gold-bead
+    // arches with a few small round diamonds set between them. List $749 in 14K, $949 in 18K; sold at $150 off ($599).
+    slug: "beaded-lace-diamond-band",
+    name: "Beaded Lace Diamond Band",
+    price: 749, // 9K, the lowest option
+    metalPrices: { "9k Yellow Gold": 749, "14k Yellow Gold": 949, "18k Yellow Gold": 1149 }, // 9K, +$200 in 14K, +$400 in 18K (user, 2026-12-14)
+    saleUsdOff: 150,
+    type: "Rings",
+    ringStyle: "Statement",
+    band: "Plain Band",
+    collections: ["engagement-bridal"],
+    stone: "A 3.3 mm band with an openwork lace of tiny gold beads along the top half, a few small round lab-grown diamonds set between the arches. Worn on its own, under an engagement ring, or as the bottom ring of the stack.",
+    stoneGroup: "Diamond",
+    metals: ["9k Yellow Gold", "14k Yellow Gold", "18k Yellow Gold"],
+    defaultMetal: "9k Yellow Gold",
+    sizes: RING_SIZES,
+    images: [
+      { src: "/images/catalog/beaded-lace-diamond-band/01-sku.webp", kind: "sku" },
+      { src: "/images/catalog/beaded-lace-diamond-band/01-sku.webp", kind: "detail" },
+    ],
+    details: [
+      "The Beaded Lace Band features an openwork lace of tiny gold beads forming a row of arches along the top of the band, with small round diamonds set between them for a subtle touch of sparkle. Its vintage, hand-finished texture pairs with the Marquise Hand-Engraved Ring and the Classic Pavé Band.",
+      "Band width: 3.3 mm",
+      "Part of the Isabelle Ring Stack, with the Marquise Hand-Engraved Diamond Ring and the Classic Pavé Band",
+      "Prices may vary with the current gold price and ring size.",
+    ],
+    materials: ["9K, 14K or 18K yellow gold", "Lab-grown diamonds"],
+    rank: 113,
+    addedRank: -112,
+  },
+  {
+    // PRODUCT 115 — the Isabelle Ring Stack: the three rings above sold as one set. Its page shows the stack
+    // configurator (StackSet); the prices here are the sums (14K 1 ct: $2,677 list, $1,997 sale), so the grid card
+    // and the price line read "From $1,997". SKU shot only (user, 2026-12-14).
+    slug: "isabelle-ring-stack",
+    name: "Isabelle Ring Stack",
+    stack: "isabelle",
+    price: ISABELLE_STACK_PRICES["9k Yellow Gold"]["1ct"],
+    type: "Rings",
+    collections: ["engagement-bridal"],
+    shape: "Marquise",
+    stone: "Three rings designed to be worn together: the Marquise Hand-Engraved Diamond Ring (marquise lab-grown diamond from 1 ct on a hand-engraved band) above the Classic Pavé Band and the Beaded Lace Band. Each ring is also sold on its own.",
+    stoneGroup: "Diamond",
+    metals: YELLOW_GOLD_9K_METALS, // 9K added 2026-12-14
+    metalCaratPrices: ISABELLE_STACK_PRICES,
+    saleUsdOff: ISABELLE_STACK_SALE_USD_OFF,
+    defaultMetal: "9k Yellow Gold",
+    sizes: RING_SIZES,
+    carats: CARATS,
+    images: [
+      { src: "/images/stacks/isabelle/01-sku-v3.webp", kind: "sku" },
+      { src: "/images/stacks/isabelle/01-sku-v3.webp", kind: "detail" },
+    ],
+    details: [
+      "The Isabelle Ring Stack features the Marquise Hand-Engraved Diamond Ring worn at the fingertip, the slim Classic Pavé Band hugging beneath it and the Beaded Lace Band at the base: hand-engraved scrolls, a line of pavé diamonds and a row of beaded arches, all in warm yellow gold for a vintage-inspired set.",
+      "Centre stone: marquise-cut lab-grown diamond, from 1 ct",
+      "Every ring made in the same metal and ring size; open a ring to choose it differently",
+      "Each ring can be bought on its own",
+      "Prices may vary with the current gold price and ring size.",
+    ],
+    materials: ["9K, 14K or 18K yellow gold", "Lab-grown diamonds"],
+    rank: 114,
+    addedRank: -113,
+  },
+  // ---- Juliette Ring Stack (user, 2026-12-14): round ivy-vine engagement ring, the existing Chevron Pavé Diamond
+  // Band (same design as the reference's chevron band, so not made again) and a diamond Fairy Blossom band.
+  // Designs and gold colour follow the user's reference photos strictly (soft, light 14K yellow gold, measured
+  // against the reference: hue ≈ 38°, sat ≈ 0.36); SKU shots only, plus one detail shot of the engagement ring.
+  {
+    // PRODUCT 116 — round brilliant centre diamond in six claws, a marquise diamond in a curled milgrain gold leaf on
+    // each side, twisted ivy-vine band with milgrain beading. Priced like the other stack engagement rings.
+    slug: "round-ivy-vine-diamond-ring",
+    name: "Round Ivy Vine Diamond Ring",
+    price: THREE_STONE_RING_PRICES_PLUS_100_9K["9k Yellow Gold"]["1ct"], // lowest option — shown as "From $1,379"
+    type: "Rings",
+    ringStyle: "Three-Stone & Side Stones",
+    band: "Plain Band",
+    collections: ["engagement-bridal"],
+    shape: "Round",
+    stone: "A round brilliant lab-grown diamond held high in six claws, with a marquise-cut lab-grown diamond cradled in a curled milgrain gold leaf on each side, on a twisted ivy-vine band edged with fine milgrain beading. Lab-grown diamond, from 1 ct. Worn on its own or as the top ring of the Juliette stack.",
+    stoneGroup: "Diamond",
+    metals: YELLOW_GOLD_9K_METALS, // 9K added 2026-12-14
+    metalCaratPrices: THREE_STONE_RING_PRICES_PLUS_100_9K, // +$100 (user, 2026-12-14)
+    saleUsdOff: THREE_STONE_RING_SALE_USD_OFF,
+    defaultMetal: "9k Yellow Gold",
+    sizes: RING_SIZES,
+    carats: CARATS,
+    images: [
+      { src: "/images/catalog/round-ivy-vine-diamond-ring/01-sku.webp", kind: "sku" },
+      { src: "/images/catalog/round-ivy-vine-diamond-ring/01-sku.webp", kind: "detail" },
+      { src: "/images/catalog/round-ivy-vine-diamond-ring/02-detail.webp", kind: "detail" }, // side three-quarter view along the vine band
+    ],
+    details: [
+      "The Round Ivy Vine Ring features a round brilliant center stone held high in six claws, flanked by a marquise diamond nestled in a curled gold leaf on each side. The band twists like an ivy vine, its strands edged with fine milgrain beading for a romantic, vintage-inspired finish.",
+      "Part of the Juliette Ring Stack, with the Chevron Pavé Band and the Fairy Blossom Band",
+      "The price includes the lab-grown center diamond from 1 ct and may vary with the current gold price and ring size.",
+    ],
+    materials: ["9K, 14K or 18K yellow gold", "Lab-grown diamonds"],
+    rank: -297, // shown first (user, 2026-12-14)
+    addedRank: -297,
+  },
+  {
+    // PRODUCT 117 — the diamond version of the Rosalie stack's blossom band: V-shaped crown band with a milgrain edge,
+    // openwork scrolls with small round diamonds, two diamond leaves and a solid gold bud. Priced like the
+    // sapphire blossom band (14K $899, 18K $1,099, $200 off).
+    slug: "fairy-blossom-diamond-band",
+    name: "Fairy Blossom Diamond Band",
+    price: 899, // 9K, the lowest option
+    metalPrices: { "9k Yellow Gold": 899, "14k Yellow Gold": 1099, "18k Yellow Gold": 1299 }, // 9K, +$200 in 14K, +$400 in 18K (user, 2026-12-14)
+    saleUsdOff: 200,
+    type: "Rings",
+    ringStyle: "Statement",
+    band: "Plain Band",
+    collections: ["engagement-bridal"],
+    stone: "A V-shaped crown band with a milgrain edge and curling openwork gold scrolls, set with small round lab-grown diamonds and two tiny diamond leaves around a pointed gold bud. Worn on its own, under an engagement ring, or as the bottom ring of the Juliette stack.",
+    stoneGroup: "Diamond",
+    metals: ["9k Yellow Gold", "14k Yellow Gold", "18k Yellow Gold"],
+    defaultMetal: "9k Yellow Gold",
+    sizes: RING_SIZES,
+    images: [
+      { src: "/images/catalog/fairy-blossom-diamond-band/01-sku.webp", kind: "sku" },
+      { src: "/images/catalog/fairy-blossom-diamond-band/01-sku.webp", kind: "detail" },
+    ],
+    details: [
+      "The Fairy Blossom Band features a gently curved V crown with a milgrain edge and curling openwork scrolls, set with small round diamonds and two diamond leaves around a pointed gold bud. Shaped to sit beneath an engagement ring for a delicate, fairytale-inspired finish.",
+      "Band width: 1.6 mm",
+      "Part of the Juliette Ring Stack, with the Round Ivy Vine Diamond Ring and the Chevron Pavé Band",
+      "Prices may vary with the current gold price and ring size.",
+    ],
+    materials: ["9K, 14K or 18K yellow gold", "Lab-grown diamonds"],
+    rank: 116,
+    addedRank: -115,
+  },
+  {
+    // PRODUCT 118 — the Juliette Ring Stack: the ivy vine ring, the Chevron Pavé Diamond Band (PRODUCT 105) and the
+    // Fairy Blossom band as one set. Same ring prices as the Aurelia stack (engagement ring + $699 chevron + $899
+    // crown band), so its price table and sale are shared.
+    slug: "juliette-ring-stack",
+    name: "Juliette Ring Stack",
+    stack: "juliette",
+    price: STACK_WITH_CHEVRON_PRICES["9k Yellow Gold"]["1ct"],
+    type: "Rings",
+    collections: ["engagement-bridal"],
+    shape: "Round",
+    stone: "Three rings designed to be worn together: the Round Ivy Vine Diamond Ring (round lab-grown diamond from 1 ct with marquise side diamonds on a twisted vine band), the Chevron Pavé Diamond Band beneath it and the Fairy Blossom Diamond Band below. Each ring is also sold on its own.",
+    stoneGroup: "Diamond",
+    metals: YELLOW_GOLD_9K_METALS, // 9K added 2026-12-14
+    metalCaratPrices: STACK_WITH_CHEVRON_PRICES,
+    saleUsdOff: AURELIA_STACK_SALE_USD_OFF,
+    defaultMetal: "9k Yellow Gold",
+    sizes: RING_SIZES,
+    carats: CARATS,
+    images: [
+      { src: "/images/stacks/juliette/01-sku-v4.webp", kind: "sku" },
+      { src: "/images/stacks/juliette/01-sku-v4.webp", kind: "detail" },
+    ],
+    details: [
+      "The Juliette Ring Stack features the Round Ivy Vine Diamond Ring at the fingertip, the Chevron Pavé Band hugging beneath its center stone and the Fairy Blossom Band at the base: twisted ivy vines, a line of pavé diamonds and a crown of blossoms, all in soft yellow gold for a fairytale bridal set.",
+      "Centre stone: round brilliant lab-grown diamond, from 1 ct",
+      "Every ring made in the same metal and ring size; open a ring to choose it differently",
+      "Each ring can be bought on its own",
+      "Prices may vary with the current gold price and ring size.",
+    ],
+    materials: ["9K, 14K or 18K yellow gold", "Lab-grown diamonds"],
+    rank: 117,
+    addedRank: -116,
+  },
+  // ---- Six yellow gold rings from the user's TikTok references (2026-12-14): SKU shot only, yellow gold only. ----
+  // Side-stone rings use the three-stone price table ($1,279 → $899); the bezel solitaire the bezel table ($899).
+  // The emerald three-stone's pricing is an assumption — to be confirmed. A seventh reference (a 3 ct marquise with
+  // bezel tips) duplicated the Marquise Bloom ring and was dropped (user: 重复的删除). Each ring has a side-profile
+  // detail shot (03-profile) generated from its SKU shot.
+  {
+    // PRODUCT 118
+    slug: "marquise-graduated-diamond-ring",
+    name: "Marquise Graduated Diamond Ring",
+    price: THREE_STONE_RING_PRICES_9K["9k Yellow Gold"]["1ct"], // lowest option
+    type: "Rings",
+    ringStyle: "Three-Stone & Side Stones",
+    band: "Plain Band",
+    collections: ["engagement-bridal"],
+    shape: "Marquise",
+    stone: "A marquise-cut lab-grown diamond set north-south in fine claws, with a graduated line of three small round lab-grown diamonds tapering down each shoulder of the slim polished band. Lab-grown diamond, from 1 ct.",
+    stoneGroup: "Diamond",
+    metals: YELLOW_GOLD_9K_METALS, // 9K added 2026-12-14
+    metalCaratPrices: THREE_STONE_RING_PRICES_9K,
+    saleUsdOff: THREE_STONE_RING_SALE_USD_OFF,
+    defaultMetal: "9k Yellow Gold",
+    sizes: RING_SIZES,
+    carats: CARATS,
+    images: [
+      { src: "/images/catalog/marquise-graduated-diamond-ring/01-sku.webp", kind: "sku" },
+      { src: "/images/catalog/marquise-graduated-diamond-ring/01-sku.webp", kind: "detail" },
+      { src: "/images/catalog/marquise-graduated-diamond-ring/03-profile.webp", kind: "detail" },
+    ],
+    details: [
+      "Centre stone: marquise-cut lab-grown diamond, from 1 ct",
+      "Set north-south in fine claws, a claw at each point",
+      "Three graduated round lab-grown diamonds on each shoulder",
+      "Slim polished band",
+      "Prices may vary with the current gold price and ring size.",
+    ],
+    materials: ["9K, 14K or 18K yellow gold", "Lab-grown diamonds"],
+    rank: -298, // shown first (user, 2026-12-14)
+    addedRank: -298,
+  },
+  {
+    // PRODUCT 119
+    slug: "marquise-bloom-diamond-ring",
+    name: "Marquise Bloom Diamond Ring",
+    price: THREE_STONE_RING_PRICES_9K["9k Yellow Gold"]["1ct"], // lowest option
+    type: "Rings",
+    ringStyle: "Three-Stone & Side Stones",
+    band: "Plain Band",
+    collections: ["engagement-bridal"],
+    shape: "Marquise",
+    stone: "A marquise-cut lab-grown diamond set north-south in fine claws, with a small floral cluster on each shoulder: three tiny round lab-grown diamonds against the centre stone and a small marquise set east-west at the end, on a slim polished band. Lab-grown diamond, from 1 ct.",
+    stoneGroup: "Diamond",
+    metals: YELLOW_GOLD_9K_METALS, // 9K added 2026-12-14
+    metalCaratPrices: THREE_STONE_RING_PRICES_9K,
+    saleUsdOff: THREE_STONE_RING_SALE_USD_OFF,
+    defaultMetal: "9k Yellow Gold",
+    sizes: RING_SIZES,
+    carats: CARATS,
+    images: [
+      { src: "/images/catalog/marquise-bloom-diamond-ring/01-sku.webp", kind: "sku" },
+      { src: "/images/catalog/marquise-bloom-diamond-ring/01-sku.webp", kind: "detail" },
+      { src: "/images/catalog/marquise-bloom-diamond-ring/03-profile.webp", kind: "detail" },
+    ],
+    details: [
+      "Centre stone: marquise-cut lab-grown diamond, from 1 ct",
+      "Set north-south in fine claws",
+      "Floral cluster on each shoulder: three tiny round diamonds and a small east-west marquise",
+      "Slim polished band",
+      "Prices may vary with the current gold price and ring size.",
+    ],
+    materials: ["9K, 14K or 18K yellow gold", "Lab-grown diamonds"],
+    rank: -299, // shown first (user, 2026-12-14)
+    addedRank: -299,
+  },
+  {
+    // PRODUCT 120
+    slug: "marquise-twist-pave-diamond-ring",
+    name: "Marquise Twist Pavé Diamond Ring",
+    price: THREE_STONE_RING_PRICES_PLUS_100_9K["9k Yellow Gold"]["1ct"], // lowest option
+    type: "Rings",
+    ringStyle: "Pavé",
+    band: "Plain Band",
+    collections: ["engagement-bridal"],
+    shape: "Marquise",
+    stone: "A marquise-cut lab-grown diamond set north-south in fine claws between two kite-shaped shoulders pavé-set with tiny round lab-grown diamonds, so the head reads as one diamond silhouette, flowing into a slim twisted band. Lab-grown diamond, from 1 ct.",
+    stoneGroup: "Diamond",
+    metals: YELLOW_GOLD_9K_METALS, // 9K added 2026-12-14
+    metalCaratPrices: THREE_STONE_RING_PRICES_PLUS_100_9K, // +$100 (user, 2026-12-14)
+    saleUsdOff: THREE_STONE_RING_SALE_USD_OFF,
+    defaultMetal: "9k Yellow Gold",
+    sizes: RING_SIZES,
+    carats: CARATS,
+    images: [
+      { src: "/images/catalog/marquise-twist-pave-diamond-ring/01-sku.webp", kind: "sku" },
+      { src: "/images/catalog/marquise-twist-pave-diamond-ring/01-sku.webp", kind: "detail" },
+      { src: "/images/catalog/marquise-twist-pave-diamond-ring/03-profile.webp", kind: "detail" },
+    ],
+    details: [
+      "Centre stone: marquise-cut lab-grown diamond, from 1 ct",
+      "Set north-south in fine claws",
+      "Kite-shaped shoulders pavé-set with tiny round diamonds",
+      "Slim twisted band",
+      "Prices may vary with the current gold price and ring size.",
+    ],
+    materials: ["9K, 14K or 18K yellow gold", "Lab-grown diamonds"],
+    rank: -300, // shown first (user, 2026-12-14)
+    addedRank: -300,
+  },
+  {
+    // PRODUCT 121
+    slug: "oval-bloom-diamond-ring",
+    name: "Oval Bloom Diamond Ring",
+    price: THREE_STONE_RING_PRICES_9K["9k Yellow Gold"]["1ct"], // lowest option
+    type: "Rings",
+    ringStyle: "Three-Stone & Side Stones",
+    band: "Plain Band",
+    collections: ["engagement-bridal"],
+    shape: "Oval",
+    stone: "An oval-cut lab-grown diamond set north-south in fine claws, with a small floral cluster on each shoulder: three tiny round lab-grown diamonds against the centre stone and a small pear-shaped diamond pointing outward at the end, on a slim polished band. Lab-grown diamond, from 1 ct.",
+    stoneGroup: "Diamond",
+    metals: YELLOW_GOLD_9K_METALS, // 9K added 2026-12-14
+    metalCaratPrices: THREE_STONE_RING_PRICES_9K,
+    saleUsdOff: THREE_STONE_RING_SALE_USD_OFF,
+    defaultMetal: "9k Yellow Gold",
+    sizes: RING_SIZES,
+    carats: CARATS,
+    images: [
+      { src: "/images/catalog/oval-bloom-diamond-ring/01-sku.webp", kind: "sku" },
+      { src: "/images/catalog/oval-bloom-diamond-ring/01-sku.webp", kind: "detail" },
+      { src: "/images/catalog/oval-bloom-diamond-ring/03-profile.webp", kind: "detail" },
+    ],
+    details: [
+      "Centre stone: oval-cut lab-grown diamond, from 1 ct",
+      "Set north-south in fine claws",
+      "Floral cluster on each shoulder: three tiny round diamonds and a small pear",
+      "Slim polished band",
+      "Prices may vary with the current gold price and ring size.",
+    ],
+    materials: ["9K, 14K or 18K yellow gold", "Lab-grown diamonds"],
+    rank: 121,
+    addedRank: -120,
+  },
+  {
+    // PRODUCT 122
+    slug: "emerald-bezel-three-stone-diamond-ring",
+    name: "Emerald-Cut Bezel Three-Stone Diamond Ring",
+    price: THREE_STONE_RING_PRICES_9K["9k Yellow Gold"]["1ct"], // lowest option
+    type: "Rings",
+    ringStyle: "Three-Stone & Side Stones",
+    band: "Plain Band",
+    collections: ["engagement-bridal"],
+    shape: "Emerald",
+    stone: "An emerald-cut lab-grown diamond in a full polished bezel, flanked by a baguette lab-grown diamond in its own bezel on each side, the three bezels touching in a row on a plain rounded band. Lab-grown diamond, from 1 ct.",
+    stoneGroup: "Diamond",
+    metals: YELLOW_GOLD_9K_METALS, // 9K added 2026-12-14
+    metalCaratPrices: THREE_STONE_RING_PRICES_9K,
+    saleUsdOff: THREE_STONE_RING_SALE_USD_OFF,
+    defaultMetal: "9k Yellow Gold",
+    sizes: RING_SIZES,
+    carats: CARATS,
+    images: [
+      { src: "/images/catalog/emerald-bezel-three-stone-diamond-ring/01-sku.webp", kind: "sku" },
+      { src: "/images/catalog/emerald-bezel-three-stone-diamond-ring/01-sku.webp", kind: "detail" },
+      { src: "/images/catalog/emerald-bezel-three-stone-diamond-ring/03-profile.webp", kind: "detail" },
+    ],
+    details: [
+      "Centre stone: emerald-cut lab-grown diamond, from 1 ct",
+      "Fully enclosed polished bezel",
+      "A bezel-set baguette lab-grown diamond on each side",
+      "Plain rounded band",
+      "Prices may vary with the current gold price and ring size.",
+    ],
+    materials: ["9K, 14K or 18K yellow gold", "Lab-grown diamonds"],
+    rank: 122,
+    addedRank: -121,
+  },
+  {
+    // PRODUCT 123
+    slug: "oval-bezel-diamond-ring",
+    name: "Oval Bezel Diamond Ring",
+    price: OVAL_BEZEL_RING_PRICES_9K["9k Yellow Gold"]["1ct"], // lowest option, $999 (user, 2026-12-14)
+    type: "Rings",
+    ringStyle: "Solitaire",
+    band: "Plain Band",
+    collections: ["engagement-bridal"],
+    shape: "Oval",
+    stone: "An oval-cut lab-grown diamond set north-south in a fully enclosed polished bezel on a plain rounded band. Lab-grown diamond, from 1 ct.",
+    stoneGroup: "Diamond",
+    metals: YELLOW_GOLD_9K_METALS, // 9K added 2026-12-14
+    metalCaratPrices: OVAL_BEZEL_RING_PRICES_9K,
+    salePercentOff: OVAL_BEZEL_RING_SALE, // 15% off (user, 2026-12-14)
+    defaultMetal: "9k Yellow Gold",
+    sizes: RING_SIZES,
+    carats: CARATS,
+    images: [
+      { src: "/images/catalog/oval-bezel-diamond-ring/01-sku.webp", kind: "sku" },
+      { src: "/images/catalog/oval-bezel-diamond-ring/01-sku.webp", kind: "detail" },
+      { src: "/images/catalog/oval-bezel-diamond-ring/03-profile.webp", kind: "detail" },
+    ],
+    details: [
+      "Centre stone: oval-cut lab-grown diamond, from 1 ct",
+      "Fully enclosed polished bezel, set north-south",
+      "Plain rounded band",
+      "Prices may vary with the current gold price and ring size.",
+    ],
+    materials: ["9K, 14K or 18K yellow gold", "Lab-grown diamonds"],
+    rank: 123,
+    addedRank: -122,
+  },
+  {
+    // PRODUCT 124 — the user's video 243_raw.MP4 plus three reference photos (2026-12-14): the real
+    // piece is yellow gold with five tiny rounds trailing down each shoulder. Yellow gold only.
+    slug: "marquise-cluster-diamond-ring",
+    name: "Marquise Cluster Diamond Ring",
+    price: THREE_STONE_RING_PRICES_9K["9k Yellow Gold"]["1ct"], // lowest option
+    type: "Rings",
+    ringStyle: "Three-Stone & Side Stones",
+    band: "Plain Band",
+    collections: ["engagement-bridal"],
+    shape: "Marquise",
+    stone: "A marquise-cut lab-grown diamond set north-south in fine claws, a claw at each point, with a scattered cluster of five tiny round lab-grown diamonds trailing down each shoulder of the slim polished band. Lab-grown diamond, from 1 ct.",
+    stoneGroup: "Diamond",
+    metals: YELLOW_GOLD_9K_METALS, // 9K added 2026-12-14
+    metalCaratPrices: THREE_STONE_RING_PRICES_9K, // 1 ct $1,279, +$100 per 0.5 ct (user, 2026-12-14)
+    saleUsdOff: THREE_STONE_RING_SALE_USD_OFF,
+    gradeStepUsd: 100, // Premium +$100, Flawless +$200 on the list price (user, 2026-12-14)
+    defaultMetal: "9k Yellow Gold",
+    sizes: RING_SIZES,
+    carats: CARATS,
+    images: [
+      { src: "/images/catalog/marquise-cluster-diamond-ring/01-sku.webp", kind: "sku" },
+      { src: "/images/catalog/marquise-cluster-diamond-ring/01-sku.webp", kind: "detail" },
+      // the user's own photos of the piece, cleaned up (UI and watermark cropped out, lightly sharpened)
+      { src: "/images/catalog/marquise-cluster-diamond-ring/05-on-hand-1.webp", kind: "on-body" },
+      { src: "/images/catalog/marquise-cluster-diamond-ring/05-on-hand-2.webp", kind: "on-body" },
+      { src: "/images/catalog/marquise-cluster-diamond-ring/05-on-hand-3.webp", kind: "on-body" },
+      ringVideo("marquise-cluster-diamond-ring", "", { x: 0.5, y: 0.36 }), // the user's clip (a white metal sample of the design)
+    ],
+    details: [
+      "Set north-south in fine claws, a claw at each point",
+      "Five tiny round lab-grown diamonds trailing down each shoulder",
+      "Slim polished band",
+    ],
+    materials: ["9K, 14K or 18K yellow gold", "Lab-grown diamonds"],
+    rank: 124,
+    addedRank: -123,
   },
 ];
 
@@ -3759,6 +4566,57 @@ export const optionPrice = (item: CatalogItem, metal: string, carat: string, siz
   const surcharge = size ? (item.caratSizeSurcharges?.[carat]?.[size] ?? item.sizeSurcharges?.[size] ?? 0) : 0;
   return base === null ? null : base + surcharge;
 };
+
+// ---------- Choose Your Diamond (colour / clarity of the centre stone) ----------
+// Every lab-grown diamond piece whose main stone is 0.5 ct or more (user, 2026-12-14) offers the
+// centre stone in three grades. Signature is the grade every price already assumes (D colour,
+// VVS2 clarity on every diamond, user 2026-12-14, as the product copy says); the upgrades add a
+// per-carat amount for every carat of main stone in the option (a pair of 1 ct studs upgrades
+// 2 ct), or a flat amount per step on pieces with gradeStepUsd. Fancy-colour pieces (yellow, pink,
+// blue centres) keep their colour and offer the clarity steps only.
+export interface DiamondGrade {
+  id: string; // in bag line ids: "<slug>|<initial>|<metal>|<carat>|<size>|<grade>"
+  name: string; // "Signature" | "Premium" | "Flawless"
+  color: string; // white-diamond colour shown in the option line
+  clarity: string;
+  note: string; // short caption under the option in the expanded list
+  perCarat: number; // USD added per carat of main stone (0 for the included grade)
+  recommended?: boolean;
+}
+export const DIAMOND_GRADES: DiamondGrade[] = [
+  { id: "signature", name: "Signature", color: "D", clarity: "VVS2", note: "Best value", perCarat: 0, recommended: true },
+  { id: "premium", name: "Premium", color: "D", clarity: "VVS1", note: "Most colorless", perCarat: 120 },
+  { id: "flawless", name: "Flawless", color: "D", clarity: "IF", note: "Internally flawless", perCarat: 260 },
+];
+export const DEFAULT_GRADE = DIAMOND_GRADES[0].id;
+export const diamondGrade = (id: string) => DIAMOND_GRADES.find((g) => g.id === id);
+// A fancy-colour centre stone (yellow, pink, blue): the grade options change the clarity only.
+// (The slug starts with the colour on those pieces; a colour later in the slug is a side stone, e.g. pink trillions.)
+export const isFancyColor = (item: CatalogItem) => /^(yellow|pink|blue)-/i.test(item.slug) || /fancy (yellow|pink|blue)/i.test(item.stone);
+// Carats of main stone the chosen option upgrades, or null when the piece has no gradeable main
+// stone: not a diamond piece, a total weight (tennis pieces, clusters), or a stone under 0.5 ct.
+export const gradeableCarats = (item: CatalogItem, carat: string): number | null => {
+  if (item.stoneGroup !== "Diamond" || item.customName || item.stack) return null;
+  if (item.centerCarat) return item.centerCarat;
+  if (!item.carats?.length) return null;
+  if (/ctw|total|average/i.test(item.caratLabel ?? "")) return null;
+  const option = item.carats.includes(carat) ? carat : item.carats[0];
+  if (/ctw|total/i.test(option)) return null; // several stones' weight, no single main stone
+  const n = Number(option.match(/([\d.]+)\s*ct/i)?.[1]);
+  if (!(n >= 0.5)) return null;
+  return /each/i.test(option) ? n * 2 : n;
+};
+export const hasDiamondGrades = (item: CatalogItem) => gradeableCarats(item, item.carats?.[0] ?? "") !== null;
+// USD added to the option price for the chosen grade, rounded to the nearest $10.
+export const gradeSurcharge = (item: CatalogItem, carat: string, gradeId: string): number => {
+  const ct = gradeableCarats(item, carat);
+  const grade = diamondGrade(gradeId);
+  if (ct === null || !grade) return 0;
+  if (item.gradeStepUsd) return item.gradeStepUsd * DIAMOND_GRADES.indexOf(grade);
+  return Math.round((grade.perCarat * ct) / 10) * 10;
+};
+// "D · VVS2", or just "VVS2" on fancy-colour pieces.
+export const gradeSpec = (item: CatalogItem, grade: DiamondGrade) => (isFancyColor(item) ? grade.clarity : `${grade.color} · ${grade.clarity}`);
 
 export const fromPrice = (item: CatalogItem) => {
   if (item.customName) return "Price on request";

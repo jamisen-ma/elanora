@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Cormorant_Garamond } from "next/font/google";
 import { catalog, getCatalogItem, productHref, shapeVariants } from "@/data/catalog";
+import { STACKS_HREF, getStack, stackFor, stackProduct, stackRings } from "@/data/stacks";
+import StackSet from "@/components/stacks/StackSet";
 import ProductGallery from "@/components/shop/ProductGallery";
 import ProductPurchase from "@/components/shop/ProductPurchase";
 import ProductPrice from "@/components/shop/ProductPrice";
@@ -122,6 +124,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     ? `${shapeLabel} ${stoneWord}`
     : item.stoneGroup === "Diamond" || item.stoneGroup === "Moissanite" ? stoneWord : item.type;
   const shapes = shapeVariants(item).map((v) => ({ shape: v.shape!, href: productHref(v) }));
+  const stack = stackFor(item); // rings sold as part of a ring stack link to its set product (data/stacks.ts)
+  const setStack = item.stack ? getStack(item.stack) : undefined; // the set product itself: StackSet in place of the options
 
   return (
     <div className={`${PAGE_BG} text-[#1d1d1f]`}>
@@ -176,7 +180,20 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             ) : null}
           </div>
 
-          <ProductPurchase item={item} shapes={shapes} />
+          {setStack ? (
+            <StackSet stack={setStack} rings={stackRings(setStack)} />
+          ) : (
+            <ProductPurchase item={item} shapes={shapes} />
+          )}
+
+          {stack && (
+            <p className="mt-4 text-[14px] leading-relaxed text-[#1d1d1f]/80">
+              Part of the {stackProduct(stack)?.name ?? "ring stack"}.{" "}
+              <Link href={stackProduct(stack) ? productHref(stackProduct(stack)!) : STACKS_HREF} className="underline underline-offset-[5px] hover:text-[#1d1d1f]/70">
+                Shop the stack &rarr;
+              </Link>
+            </p>
+          )}
 
           <StoneLine item={item} className="mt-5 text-[15px] leading-[1.6] text-[#1d1d1f]/80" />
 

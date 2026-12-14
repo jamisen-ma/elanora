@@ -18,6 +18,8 @@ const Ctx = createContext<{
   setCarat: (c: string) => void;
   stone: string; // chosen centre stone on pieces with stoneOptions; "" until the customer picks one
   setStone: (s: string) => void;
+  grade: string; // Choose Your Diamond grade id (DIAMOND_GRADES); "" = the included Signature grade
+  setGrade: (g: string) => void;
 }>({
   metal: "",
   setMetal: () => {},
@@ -27,6 +29,8 @@ const Ctx = createContext<{
   setCarat: () => {},
   stone: "",
   setStone: () => {},
+  grade: "",
+  setGrade: () => {},
 });
 
 export function MetalProvider({
@@ -42,13 +46,14 @@ export function MetalProvider({
   const [size, setSize] = useState("");
   const [carat, setCarat] = useState("");
   const [stone, setStone] = useState("");
+  const [grade, setGrade] = useState("");
   useEffect(() => {
     const wanted = new URLSearchParams(window.location.search).get("metal");
     // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from the URL after hydration
     if (wanted && options.includes(wanted)) setMetal(wanted);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  return <Ctx.Provider value={{ metal, setMetal, size, setSize, carat, setCarat, stone, setStone }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ metal, setMetal, size, setSize, carat, setCarat, stone, setStone, grade, setGrade }}>{children}</Ctx.Provider>;
 }
 
 export const useMetal = () => useContext(Ctx);

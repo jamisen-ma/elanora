@@ -67,6 +67,21 @@ export default function CustomPage() {
         </div>
       </div>
 
+      {/* The Design Your Ring builder (setting → diamond → price) lives here now, not on the Engagement Rings
+          page: every custom path starts from this page (user, 2026-12-14). */}
+      <section aria-label="Design your ring" className="mx-auto max-w-[760px] px-6 pt-10 text-center sm:pt-12">
+        <h2 className={`${serif.className} text-4xl leading-tight sm:text-5xl`}>Start with a ring?</h2>
+        <p className="mx-auto mt-3 max-w-md text-[16px] leading-[1.7] text-[#1d1d1f]/70">
+          Choose a setting, choose a diamond, get your price. Our ring builder does it step by step.
+        </p>
+        <Link
+          href="/engagement/design"
+          className="mt-6 inline-flex min-h-11 items-center border border-[#1d1d1f] px-8 text-[13px] font-medium uppercase tracking-[0.22em] transition-colors hover:bg-[#1d1d1f] hover:text-white"
+        >
+          Design Your Ring
+        </Link>
+      </section>
+
       <section aria-label="How custom works" className="mx-auto max-w-[1232px] px-6 pb-14 pt-8 sm:pb-16 sm:pt-10 lg:px-14">
         <h2 className={`${serif.className} text-center text-4xl leading-tight sm:text-5xl`}>How it works</h2>
         {/* small cue to scroll on to the steps */}

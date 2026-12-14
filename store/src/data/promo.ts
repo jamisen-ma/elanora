@@ -26,13 +26,13 @@ export function percentOffFor(item?: SaleTerms | null, carat?: string): Discount
   return (carat && item?.caratSalePercentOff?.[carat]) || item?.salePercentOff || LAUNCH_SALE.percentOff;
 }
 
-/** The discount on a bag line, from its line id ("<slug>|<initial>|<metal>|<carat>|<size>",
+/** The discount on a bag line, from its line id ("<slug>|<initial>|<metal>|<carat>|<size>[|<grade>]",
  *  "<slug>|chain|…", "<slug>|<piece>", or an older product id). */
 export function percentOffForLine(lineId: string): Discount {
   const parts = lineId.split("|");
   const item = getCatalogItem(parts[0]);
   // A piece sold with a choice of stone: the line's metal / carat / size say which stone it is.
-  if (item && parts.length === 5) return percentOffFor(variantForOptions(item, parts[2], parts[3], parts[4]), parts[3]);
+  if (item && (parts.length === 5 || parts.length === 6)) return percentOffFor(variantForOptions(item, parts[2], parts[3], parts[4]), parts[3]);
   return percentOffFor(item);
 }
 

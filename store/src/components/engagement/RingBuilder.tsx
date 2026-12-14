@@ -69,7 +69,7 @@ export default function RingBuilder() {
   return (
     <div className="bg-white text-[#1d1d1f]">
       <header className="px-6 pb-10 pt-14 text-center sm:pb-14 sm:pt-20 lg:pt-24">
-        <p className="text-[13px] font-medium uppercase tracking-[0.32em] text-[#1d1d1f]/65">Engagement &amp; Bridal</p>
+        <p className="text-[13px] font-medium uppercase tracking-[0.32em] text-[#1d1d1f]/65">Engagement Rings</p>
         <h1 className={`${serif.className} mt-5 text-balance text-[2.75rem] font-normal leading-[1.04] sm:text-[3.5rem] lg:text-[4rem]`}>
           Ring Studio
         </h1>

@@ -13,7 +13,7 @@ const groups: { title: string; links: { label: string; href: string; external?: 
       { label: "Bracelets", href: "/bracelets" },
       { label: "Necklaces", href: "/necklaces" },
       { label: "Earrings", href: "/earrings" },
-      { label: "Engagement & Bridal", href: "/engagement" },
+      { label: "Engagement Rings", href: "/engagement" },
     ],
   },
   {

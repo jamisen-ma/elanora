@@ -113,4 +113,27 @@ export const productCodes: Record<string, string> = {
   // EL-BR-RD-102 (Classic Moissanite Tennis Bracelet) was merged into EL-BR-RD-017 as its Moissanite stone option on
   // 2026-12-11 — number retired, never reuse.
   "marquise-pink-trillion-diamond-ring": "EL-RG-MQ-103",
+  "oval-hand-engraved-diamond-ring": "EL-RG-OV-104", // Aurelia ring stack
+  "chevron-pave-diamond-band": "EL-RG-RD-105", // Aurelia, Rosalie and Juliette ring stacks
+  "marquise-leaf-crown-diamond-band": "EL-RG-MQ-106", // Aurelia ring stack
+  "aurelia-ring-stack": "EL-RG-ST-107", // the three rings above as a set (ST = stack)
+  "marquise-vine-diamond-ring": "EL-RG-MQ-108", // Rosalie ring stack
+  // EL-RG-RD-109 was the Petite Chevron band, dropped 2026-12-14 as a duplicate of the Chevron Pavé Band (EL-RG-RD-105); the number is not reused
+  "sapphire-blossom-band": "EL-RG-RD-110", // Rosalie ring stack
+  "rosalie-ring-stack": "EL-RG-ST-111",
+  "marquise-hand-engraved-diamond-ring": "EL-RG-MQ-112", // Isabelle ring stack
+  "classic-pave-diamond-band": "EL-RG-RD-113", // Isabelle ring stack
+  "beaded-lace-diamond-band": "EL-RG-RD-114", // Isabelle ring stack
+  "isabelle-ring-stack": "EL-RG-ST-115", // the three rings above as a set
+  "round-ivy-vine-diamond-ring": "EL-RG-RD-116", // Juliette ring stack
+  "fairy-blossom-diamond-band": "EL-RG-RD-117", // Juliette ring stack (with EL-RG-RD-105, the chevron pavé band)
+  "juliette-ring-stack": "EL-RG-ST-118", // the Juliette stack as a set
+  // six yellow gold rings from TikTok references (2026-12-14)
+  "marquise-graduated-diamond-ring": "EL-RG-MQ-119",
+  "marquise-bloom-diamond-ring": "EL-RG-MQ-120",
+  "marquise-twist-pave-diamond-ring": "EL-RG-MQ-121",
+  "oval-bloom-diamond-ring": "EL-RG-OV-122",
+  "emerald-bezel-three-stone-diamond-ring": "EL-RG-EM-123",
+  "oval-bezel-diamond-ring": "EL-RG-OV-124",
+  "marquise-cluster-diamond-ring": "EL-RG-MQ-125",
 };

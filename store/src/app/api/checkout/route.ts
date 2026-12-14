@@ -1,6 +1,6 @@
 import Stripe from "stripe";
 import { NextResponse } from "next/server";
-import { getCatalogItem, optionPrice, variantForOptions } from "@/data/catalog";
+import { diamondGrade, getCatalogItem, gradeSpec, gradeSurcharge, gradeableCarats, optionPrice, variantForOptions } from "@/data/catalog";
 import { getAllProducts } from "@/data/products";
 import { settingForSlug } from "@/data/ringDesign";
 import { percentOffForLine, salePriceCents } from "@/data/promo";
@@ -63,17 +63,21 @@ function priceLine(id: string): PricedLine | null {
     return piece ? { id, name: `${item.name} — ${piece.name}`, unitAmount: piece.price * 100, image } : null;
   }
 
-  // Standard piece: slug|<initial>|<metal>|<carat>|<size>
-  if (parts.length !== 5) return null;
-  const [, initial, metal, carat, size] = parts;
+  // Standard piece: slug|<initial>|<metal>|<carat>|<size>[|<grade>] — the sixth part is an upgraded
+  // Choose Your Diamond grade (DIAMOND_GRADES) on pieces with a gradeable main stone.
+  if (parts.length !== 5 && parts.length !== 6) return null;
+  const [, initial, metal, carat, size, gradeId] = parts;
   // A piece sold with a choice of stone: the metal / carat / size say which stone the line is.
   const v = variantForOptions(item, metal, carat, size);
   if (!has(v.initials, initial) || !has(v.metals, metal) || !has(v.sizes, size)) return null;
   if (v.carats?.length ? !v.carats.includes(carat) : carat !== "") return null;
+  const grade = gradeId ? diamondGrade(gradeId) : undefined;
+  if (gradeId && (!grade || gradeableCarats(v, carat) === null)) return null;
   const price = optionPrice(v, metal, carat, size);
   if (price === null) return null;
-  const variant = [initial && `Initial ${initial}`, metal, carat, size, v.priceUnit].filter(Boolean).join(" / ");
-  return { id, name: variant ? `${v.name} — ${variant}` : v.name, unitAmount: price * 100, image };
+  const upgrade = grade ? gradeSurcharge(v, carat, grade.id) : 0;
+  const variant = [initial && `Initial ${initial}`, metal, carat, size, grade && gradeSpec(v, grade), v.priceUnit].filter(Boolean).join(" / ");
+  return { id, name: variant ? `${v.name} — ${variant}` : v.name, unitAmount: (price + upgrade) * 100, image };
 }
 
 export async function POST(request: Request) {

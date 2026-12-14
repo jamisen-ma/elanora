@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useCart } from "@/context/CartContext";
-import { CARAT_LEAD_TIME, formatUSD, optionPrice, withStone, type CatalogItem } from "@/data/catalog";
+import { CARAT_LEAD_TIME, DEFAULT_GRADE, diamondGrade, formatUSD, gradeSpec, gradeSurcharge, gradeableCarats, optionPrice, withStone, type CatalogItem } from "@/data/catalog";
 import { percentOffFor, salePrice, type Discount } from "@/data/promo";
 import { useMetal } from "./MetalContext";
 import ShapeSelector, { type ShapeOption } from "./ShapeSelector";
@@ -10,6 +10,8 @@ import Link from "next/link";
 import { designHref, settingForSlug, SHAPES, type Shape } from "@/data/ringDesign";
 import NecklaceLengthGuide from "./NecklaceLengthGuide";
 import NameQuote from "./NameQuote";
+import ShipEstimate from "./ShipEstimate";
+import DiamondGrades from "./DiamondGrades";
 import { trackEvent } from "@/components/Analytics";
 
 
@@ -36,7 +38,7 @@ export default function ProductPurchase({ item: base, shapes = [] }: { item: Cat
   const offer = (usd: number, percentOff: Discount) => salePrice(usd, percentOff);
   const formatSale = (item: CatalogItem, usd: number, carat?: string) => formatUSD(offer(usd, percentOffFor(item, carat)));
   const { addItem } = useCart();
-  const { metal, setMetal, size, setSize, carat: chosenCarat, setCarat, stone, setStone } = useMetal();
+  const { metal, setMetal, size, setSize, carat: chosenCarat, setCarat, stone, setStone, grade, setGrade } = useMetal();
   // The piece as sold with the chosen stone (the piece itself until one is chosen).
   const item = withStone(base, stone);
   const stoneOptions = base.stoneOptions ?? [];
@@ -48,6 +50,7 @@ export default function ProductPurchase({ item: base, shapes = [] }: { item: Cat
     if (!v.metals.includes(metal)) setMetal(v.defaultMetal ?? v.metals[0] ?? "");
     setCarat("");
     setSize("");
+    setGrade("");
   };
   const carat = chosenCarat || item.carats?.[0] || "";
   // Optional chain add-on (pendants sold without a chain): its own bag line, never sold alone.
@@ -59,8 +62,15 @@ export default function ProductPurchase({ item: base, shapes = [] }: { item: Cat
   const [added, setAdded] = useState(false);
 
   const needsSize = !!item.sizes?.length;
-  // Price of the chosen carat or size when those are priced differently (e.g. chain lengths).
-  const unitPrice = optionPrice(item, metal, carat, size);
+  // Choose Your Diamond: the centre stone's grade on diamond pieces with a main stone of 0.5 ct or more.
+  const hasGrades = gradeableCarats(item, carat) !== null;
+  const gradeId = hasGrades ? grade || DEFAULT_GRADE : DEFAULT_GRADE;
+  const upgrade = hasGrades ? gradeSurcharge(item, carat, gradeId) : 0;
+  const gradeLine = hasGrades && gradeId !== DEFAULT_GRADE ? gradeSpec(item, diamondGrade(gradeId)!) : "";
+  // Price of the chosen carat or size when those are priced differently (e.g. chain lengths),
+  // plus the diamond grade upgrade.
+  const optionBase = optionPrice(item, metal, carat, size);
+  const unitPrice = optionBase === null ? null : optionBase + upgrade;
   const needsInitial = !!item.initials?.length;
   const ready =
     !needsStone && item.price !== null && (!needsSize || !!size) && (!needsInitial || !!initial) && (!withChain || !!chainLength);
@@ -89,9 +99,10 @@ export default function ProductPurchase({ item: base, shapes = [] }: { item: Cat
       setTimeout(() => setAdded(false), 2000);
       return;
     }
-    const variant = [initial && `Initial ${initial}`, metal, carat, size, item.priceUnit].filter(Boolean).join(" / ");
+    const variant = [initial && `Initial ${initial}`, metal, carat, size, gradeLine, item.priceUnit].filter(Boolean).join(" / ");
     addItem({
-      id: `${item.slug}|${initial}|${metal}|${carat}|${size}`,
+      // an upgraded diamond grade is a sixth part of the line id; the included grade keeps the five-part id
+      id: `${item.slug}|${initial}|${metal}|${carat}|${size}${gradeLine ? `|${gradeId}` : ""}`,
       slug: item.slug,
       name: variant ? `${item.name} — ${variant}` : item.name,
       price: unitPrice * 100,
@@ -302,6 +313,10 @@ export default function ProductPurchase({ item: base, shapes = [] }: { item: Cat
         </div>
       )}
 
+      {!needsStone && hasGrades && !item.customName && (
+        <DiamondGrades item={item} metal={metal} carat={carat} size={size} grade={grade} onChange={setGrade} />
+      )}
+
       {item.customName ? (
         <NameQuote item={item} metal={metal} size={size} />
       ) : (
@@ -376,10 +391,9 @@ export default function ProductPurchase({ item: base, shapes = [] }: { item: Cat
             ? `Add to Bag — ${formatUSD(offer(unitPrice, percentOffFor(item, carat)) + offer(chain.price, percentOffFor(item)))}`
             : "Add to Bag"}
       </button>
-      <p className="mt-2 text-[14px] text-[#1d1d1f]/70">
-        Made to order. Production time: 2–8 weeks.
-        {item.price === null && <span className="ml-2 text-[#86868b]">[Add to bag turns on once the price is set.]</span>}
-      </p>
+      {/* carat choices without their own prices carry the longer lead time (CARAT_LEAD_TIME) */}
+      <ShipEstimate weeks={hasCarats && !caratPriced ? [8, 10] : [2, 8]} />
+      {item.price === null && <p className="mt-1 text-[14px] text-[#86868b]">[Add to bag turns on once the price is set.]</p>}
         </>
       )}
         </>

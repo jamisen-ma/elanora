@@ -497,7 +497,7 @@ function Sent({ reference, config }: { reference: string; config: RingConfig }) 
         href="/engagement"
         className="mt-10 inline-block border-b border-[#1d1d1f]/30 pb-1 text-[13px] font-medium uppercase tracking-[0.22em] hover:border-[#1d1d1f]"
       >
-        Back to Engagement &amp; Bridal
+        Back to Engagement Rings
       </Link>
     </section>
   );

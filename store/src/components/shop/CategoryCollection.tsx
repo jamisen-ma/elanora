@@ -1,9 +1,10 @@
 "use client";
 
 import { FromSalePrice } from "@/components/SalePrice";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Cormorant_Garamond } from "next/font/google";
 import { RING_BANDS, RING_STYLES, RING_STYLE_IMAGES, SHAPE_ORDER, isShapeLead, jewelryTypes, onBodyImage, productHref, type CatalogItem } from "@/data/catalog";
 import ProductFrame from "./ProductFrame";
@@ -11,11 +12,13 @@ import CollectionHero, { type CollectionHeroProps } from "./CollectionHero";
 import CategoryBanner, { type CategoryBannerProps } from "./CategoryBanner";
 import { productSerif } from "@/lib/fonts";
 
-// Category / Shop All page: large centred title → breadcrumb + FILTER / SORT → filters
-// (sidebar on desktop, sheet on mobile) → grid. Pages with an editorial hero show it
-// instead of the title.
-// Filter options are built from the items on the page, so nothing empty is offered.
-// Desktop grid is always 4 across; the filter sidebar opens on demand.
+// Category / Shop All page, laid out after the Pride Diamonds "Viral Ring Stacks" page (user, 2026-12-14):
+// breadcrumb → left-aligned title with the piece count beside it and a one-line tagline → a sort row
+// (the text category-tab row was dropped, user 2026-12-14: the pink category banner is the only category strip)
+// (text links; Filter and the 4 / 6-across toggle on the right) → an edge-to-edge grid of large cards with
+// hairline gaps. Pages with an editorial hero or banner show it in place of the title block.
+// Filter options are built from the items on the page, so nothing empty is offered; the filter sidebar
+// (desktop) or sheet (mobile) opens on demand.
 
 const serif = Cormorant_Garamond({ subsets: ["latin"], weight: ["400"], style: ["normal", "italic"] });
 
@@ -50,6 +53,8 @@ export default function CategoryCollection({
   banner,
   intro,
   colorBySlug,
+  tagline = "Made to order in your size. Choose the metal and you're done.",
+  noun = "pieces",
 }: {
   label: string;
   items: CatalogItem[];
@@ -64,12 +69,16 @@ export default function CategoryCollection({
   intro?: React.ReactNode;
   /** Optional "Stone Color" filter, keyed by product slug (e.g. Wings of Light: Pink / Blue / Yellow). */
   colorBySlug?: Record<string, string>;
+  /** One line under the title. */
+  tagline?: string;
+  /** What the count beside the title counts: "rings", "stacks"… */
+  noun?: string;
 }) {
+  const [dense, setDense] = useState(false); // 6 across instead of 4 on desktop
   // Pieces marked hideInShop stay off every listing; their pages stay reachable (e.g. via the Shape selector).
   const items = useMemo(() => allItems.filter((i) => !i.hideInShop), [allItems]);
   const [selected, setSelected] = useState<Selected>(EMPTY);
   const [sort, setSort] = useState<SortId>("featured");
-  const [sortOpen, setSortOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
 
@@ -144,12 +153,21 @@ export default function CategoryCollection({
     selected[key].map((value) => ({ key, value })),
   );
 
-  const toggle = (key: GroupKey, value: string) =>
+  // Once the visitor changes the shape filter, drop ?shape= so the menu link can apply it again.
+  const dropShapeParam = () => {
+    if (window.location.search.includes("shape=")) window.history.replaceState(null, "", window.location.pathname);
+  };
+  const toggle = (key: GroupKey, value: string) => {
+    if (key === "shape") dropShapeParam();
     setSelected((s) => ({
       ...s,
       [key]: s[key].includes(value) ? s[key].filter((v) => v !== value) : [...s[key], value],
     }));
-  const clearAll = () => setSelected(EMPTY);
+  };
+  const clearAll = () => {
+    dropShapeParam();
+    setSelected(EMPTY);
+  };
 
   useEffect(() => {
     document.body.style.overflow = sheetOpen ? "hidden" : "";
@@ -158,11 +176,13 @@ export default function CategoryCollection({
     };
   }, [sheetOpen]);
 
-  const sortLabel = SORTS.find((s) => s.id === sort)?.label ?? "Featured";
   const pieces = (n: number) => `${n} ${n === 1 ? "Piece" : "Pieces"}`;
 
   return (
     <div className="bg-white text-[#1d1d1f]">
+      <Suspense fallback={null}>
+        <ShapeFromUrl onShape={(shape) => setSelected((s) => ({ ...s, shape: [shape] }))} />
+      </Suspense>
       {/* Intro: editorial hero when the page has one, otherwise the large title */}
       {hero ? (
         <div className="mb-10 sm:mb-12">
@@ -177,12 +197,25 @@ export default function CategoryCollection({
           />
         </div>
       ) : (
-        <header className="px-6 pb-12 pt-12 text-center sm:pb-14 sm:pt-16 lg:pb-16 lg:pt-20">
-          <h1
-            className={`${serif.className} text-[2.6rem] uppercase leading-none tracking-[0.04em] sm:text-[3.4rem] lg:text-[4.25rem]`}
-          >
-            {label}
-          </h1>
+        <header className="px-6 pb-8 pt-8 md:px-10 sm:pt-10">
+          <div className="mx-auto max-w-[1440px]">
+            <nav aria-label="Breadcrumb" className="text-[13px] text-[#6e6e73]">
+              <Link href="/" className="hover:text-[#1d1d1f]">
+                Home
+              </Link>
+              <span aria-hidden className="mx-2">
+                /
+              </span>
+              <span>{label}</span>
+            </nav>
+            <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+              <h1 className={`${serif.className} text-[2.5rem] leading-none tracking-[-0.01em] sm:text-[3.1rem]`}>{label}</h1>
+              <span className="text-[14px] text-[#6e6e73]">
+                {results.length} {noun}
+              </span>
+            </div>
+            <p className="mt-3 text-[15px] text-[#1d1d1f]/80 sm:text-[16px]">{tagline}</p>
+          </div>
         </header>
       )}
 
@@ -196,83 +229,41 @@ export default function CategoryCollection({
         />
       )}
 
-      {/* Breadcrumb + filter / sort */}
-      <div className="px-6 md:px-10">
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-6">
-          <nav aria-label="Breadcrumb" className="min-w-0 truncate whitespace-nowrap text-[12px] uppercase tracking-[0.16em] sm:text-[14px] sm:tracking-[0.24em]">
-            {label === "All Jewelry" ? (
-              <span className="text-[#6e6e73]">All Jewelry</span>
-            ) : (
-              <>
-                <Link href="/shop" className="hover:text-[#6e6e73]">
-                  All Jewelry
-                </Link>
-                <span aria-hidden className="mx-2 text-[#86868b] sm:mx-3">
-                  &rsaquo;
-                </span>
-                <span className="text-[#6e6e73]">{label}</span>
-              </>
-            )}
-          </nav>
-          <div className="flex shrink-0 items-center gap-5 text-[12px] uppercase tracking-[0.16em] sm:gap-8 sm:text-[14px] sm:tracking-[0.24em] [&_button]:uppercase">
-            <button
-              type="button"
-              onClick={() => setSidebarOpen((o) => !o)}
-              className="hidden lg:inline"
-              aria-expanded={sidebarOpen}
-            >
-              {sidebarOpen ? "Hide Filter" : "Filter"}
+      {/* Sort row: sort as text links, Filter and the grid density on the right */}
+      <div className="border-b border-[#ececec] px-6 md:px-10">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-6 py-3.5">
+          <ul className="flex gap-6 overflow-x-auto text-[15px] [scrollbar-width:none] sm:gap-8">
+            {SORTS.map((o) => (
+              <li key={o.id} className="shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setSort(o.id)}
+                  aria-pressed={sort === o.id}
+                  className={`border-b py-1 ${sort === o.id ? "border-[#1d1d1f] text-[#1d1d1f]" : "border-transparent text-[#1d1d1f]/75 hover:text-[#1d1d1f]"}`}
+                >
+                  {o.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="flex shrink-0 items-center gap-5 text-[15px]">
+            <button type="button" onClick={() => setSidebarOpen((o) => !o)} className="hidden lg:inline" aria-expanded={sidebarOpen}>
+              {sidebarOpen ? "Hide filter" : "Filter"}
             </button>
             <button type="button" onClick={() => setSheetOpen(true)} className="lg:hidden">
               Filter{active.length ? ` (${active.length})` : ""}
             </button>
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setSortOpen((o) => !o)}
-                aria-haspopup="listbox"
-                aria-expanded={sortOpen}
-                aria-label={`Sort: ${sortLabel}`}
-                className="flex items-center gap-2.5"
-              >
-                Sort
-                <svg width="11" height="7" viewBox="0 0 11 7" fill="none" aria-hidden className={sortOpen ? "rotate-180" : ""}>
-                  <path d="M1 1l4.5 4.5L10 1" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
+            <div className="hidden items-center gap-3 lg:flex" role="group" aria-label="Grid size">
+              <button type="button" onClick={() => setDense(false)} aria-pressed={!dense} className={dense ? "text-[#c7c7cc] hover:text-[#1d1d1f]" : ""} aria-label="4 across">
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
+                  <path d="M1.5 1.5h6v6h-6zM10.5 1.5h6v6h-6zM1.5 10.5h6v6h-6zM10.5 10.5h6v6h-6z" stroke="currentColor" strokeWidth="1.2" />
                 </svg>
               </button>
-              {sortOpen && (
-                <>
-                  <button
-                    type="button"
-                    aria-label="Close sort menu"
-                    className="fixed inset-0 z-20 cursor-default"
-                    onClick={() => setSortOpen(false)}
-                  />
-                  <ul
-                    role="listbox"
-                    className="absolute right-0 top-full z-30 mt-3 w-56 bg-white py-2 text-left shadow-[0_8px_30px_rgba(0,0,0,0.06)]"
-                  >
-                    {SORTS.map((s) => (
-                      <li key={s.id}>
-                        <button
-                          type="button"
-                          role="option"
-                          aria-selected={sort === s.id}
-                          onClick={() => {
-                            setSort(s.id);
-                            setSortOpen(false);
-                          }}
-                          className={`block w-full px-5 py-2.5 text-left text-[13px] uppercase tracking-[0.2em] ${
-                            sort === s.id ? "text-[#1d1d1f]" : "text-[#86868b] hover:text-[#1d1d1f]"
-                          }`}
-                        >
-                          {s.label}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
+              <button type="button" onClick={() => setDense(true)} aria-pressed={dense} className={dense ? "" : "text-[#c7c7cc] hover:text-[#1d1d1f]"} aria-label="6 across">
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
+                  <path d="M1.5 1.5h3.5v3.5h-3.5zM7.25 1.5h3.5v3.5h-3.5zM13 1.5h3.5v3.5h-3.5zM1.5 7.25h3.5v3.5h-3.5zM7.25 7.25h3.5v3.5h-3.5zM13 7.25h3.5v3.5h-3.5zM1.5 13h3.5v3.5h-3.5zM7.25 13h3.5v3.5h-3.5zM13 13h3.5v3.5h-3.5z" stroke="currentColor" strokeWidth="1" />
+                </svg>
+              </button>
             </div>
           </div>
         </div>
@@ -281,7 +272,7 @@ export default function CategoryCollection({
       {/* Active filters */}
       {active.length > 0 && (
         <div className="px-6 md:px-10">
-          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-6 gap-y-2 pt-5 text-[13px] uppercase tracking-[0.18em] [&_button]:uppercase">
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-6 gap-y-2 pt-4 text-[13px] uppercase tracking-[0.18em] [&_button]:uppercase">
             {active.map((f) => (
               <button
                 key={`${f.key}-${f.value}`}
@@ -301,8 +292,8 @@ export default function CategoryCollection({
       )}
 
       {/* Filters + grid */}
-      <div className="px-6 pb-28 pt-10 md:px-10 lg:pt-12">
-        <div className={`mx-auto grid max-w-[1440px] grid-cols-1 gap-x-14 ${sidebarOpen ? "lg:grid-cols-[220px_1fr]" : ""}`}>
+      <div className={`pb-28 ${sidebarOpen ? "px-6 pt-8 md:px-10" : ""}`}>
+        <div className={`grid grid-cols-1 ${sidebarOpen ? "mx-auto max-w-[1440px] gap-x-10 lg:grid-cols-[220px_1fr]" : ""}`}>
           {sidebarOpen && (
             <aside className="hidden lg:block" aria-label="Filters">
               <FilterGroups groups={groups} selected={selected} onToggle={toggle} />
@@ -323,12 +314,10 @@ export default function CategoryCollection({
                 </button>
               </div>
             ) : (
-              <ul
-                className="grid grid-cols-2 gap-x-2 gap-y-12 sm:gap-x-3 lg:grid-cols-4 lg:gap-x-3 lg:gap-y-16"
-              >
+              <ul className={`grid grid-cols-2 gap-[2px] bg-[#ececec] sm:grid-cols-3 ${dense ? "lg:grid-cols-6" : "lg:grid-cols-4"}`}>
                 {results.map((p, i) => (
-                  <li key={p.slug}>
-                    <Tile item={p} priority={i < 3} />
+                  <li key={p.slug} className="bg-white">
+                    <Tile item={p} priority={i < 4} dense={dense} />
                   </li>
                 ))}
               </ul>
@@ -361,6 +350,16 @@ export default function CategoryCollection({
       )}
     </div>
   );
+}
+
+// The header's "shop by shape" links land here with ?shape=Oval.
+function ShapeFromUrl({ onShape }: { onShape: (shape: string) => void }) {
+  const shape = useSearchParams().get("shape");
+  useEffect(() => {
+    if (shape) onShape(shape);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- apply once per URL change
+  }, [shape]);
+  return null;
 }
 
 function FilterGroups({
@@ -427,13 +426,20 @@ function FilterGroups({
   );
 }
 
-function Tile({ item, priority }: { item: CatalogItem; priority?: boolean }) {
+// A card in the edge-to-edge grid: the photo fills the cell, name and price sit under it on the left.
+function Tile({ item, priority, dense }: { item: CatalogItem; priority?: boolean; dense?: boolean }) {
   return (
     <Link href={productHref(item)} className="group block">
-      <ProductFrame src={item.images[0]?.src} alt={item.name} priority={priority} hoverSrc={onBodyImage(item)} />
-      <div className="mt-5 text-center">
-        <h3 className={`${productSerif.className} text-[16px] font-normal leading-snug tracking-[-0.01em] sm:text-[18px]`}>{item.name}</h3>
-        <p className="mt-1.5 text-[15px] text-[#6e6e73]"><FromSalePrice item={item} /></p>
+      <ProductFrame
+        src={item.images[0]?.src}
+        alt={item.name}
+        priority={priority}
+        hoverSrc={onBodyImage(item)}
+        sizes={dense ? "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 17vw" : "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"}
+      />
+      <div className="px-4 pb-5 pt-3 sm:px-5">
+        <h3 className={`${productSerif.className} text-[15px] font-normal leading-snug tracking-[-0.01em] sm:text-[16px]`}>{item.name}</h3>
+        <p className="mt-1 text-[14px] text-[#6e6e73] [&>span]:justify-start"><FromSalePrice item={item} /></p>
       </div>
     </Link>
   );

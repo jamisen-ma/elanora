@@ -2,18 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useCart } from "@/context/CartContext";
 import CartDrawer from "./CartDrawer";
+import ShapeMenu from "./ShapeMenu";
 import { didone } from "@/lib/fonts";
 
-// Main navigation: the four jewelry categories, then the Engagement & Bridal collection.
+// Main navigation: the four jewelry categories, then Engagement Rings.
 const navLinks = [
   { label: "Rings", href: "/rings" },
   { label: "Bracelets", href: "/bracelets" },
   { label: "Necklaces", href: "/necklaces" },
   { label: "Earrings", href: "/earrings" },
-  { label: "Engagement & Bridal", href: "/engagement" },
+  { label: "Engagement Rings", href: "/engagement" },
 ];
 
 const navItem = `${didone.className} text-[12px] font-medium uppercase tracking-[0.12em] xl:text-[13px] xl:tracking-[0.16em] text-[#1d1d1f]/85 transition-colors hover:text-[#1d1d1f]`;
@@ -26,6 +27,8 @@ const toTop = () => window.scrollTo({ top: 0, behavior: "instant" });
 export default function Header() {
   const { totalItems, setIsOpen } = useCart();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  // Desktop: the "shop by shape" panel under Rings, open on hover or keyboard focus.
+  const [shapesOpen, setShapesOpen] = useState(false);
 
   // Homepage: the header floats transparently over the hero (a negative bottom margin
   // equal to its height means it takes no space, so the hero starts right under the
@@ -35,7 +38,8 @@ export default function Header() {
   // white there. Every other page keeps the white header throughout.
   const pathname = usePathname();
   const isHome = pathname === "/";
-  const isHeroCollection = pathname === "/engagement";
+  // /engagement lost its editorial hero (user, 2026-12-14: it is a plain category page now); no collection page overlays the header today.
+  const isHeroCollection = false;
   const overlays = isHome || isHeroCollection;
   const [overHero, setOverHero] = useState(true);
   // A hero marked data-hero-tone="light" (pale photo, no dark fades) keeps the dark logo and icons on phones too.
@@ -100,11 +104,35 @@ export default function Header() {
           {/* Desktop: the four jewelry categories sit left of the logo; Engagement &
               Bridal sits on the right, next to search and bag. */}
           <nav className="hidden items-center gap-5 xl:gap-8 lg:flex" aria-label="Main">
-            {navLinks.slice(0, 4).map((l) => (
-              <Link key={l.label} href={l.href} scroll={false} onClick={toTop} className={navItem}>
-                {l.label}
-              </Link>
-            ))}
+            {navLinks.slice(0, 4).map((l) => {
+              const link = (
+                <Link key={l.label} href={l.href} scroll={false} onClick={() => { setShapesOpen(false); toTop(); }} className={navItem}>
+                  {l.label}
+                </Link>
+              );
+              if (l.href !== "/rings") return link;
+              return (
+                <div
+                  key={l.label}
+                  className="flex h-16 items-center"
+                  onMouseEnter={() => setShapesOpen(true)}
+                  onMouseLeave={() => setShapesOpen(false)}
+                  onFocus={() => setShapesOpen(true)}
+                  onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setShapesOpen(false)}
+                >
+                  {link}
+                  {shapesOpen && (
+                    <div className="absolute inset-x-0 top-full border-t border-[#ececec] bg-white px-10 pb-6 pt-5 shadow-[0_12px_30px_rgba(0,0,0,0.06)]">
+                      <p className="mb-4 text-center text-[12px] uppercase tracking-[0.24em] text-[#6e6e73]">Shop rings by shape</p>
+                      <ShapeMenu
+                        onPick={() => { setShapesOpen(false); toTop(); }}
+                        className="mx-auto flex max-w-[900px] justify-between gap-2"
+                      />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </nav>
 
           {/* Center: wordmark */}
@@ -160,8 +188,8 @@ export default function Header() {
               ...navLinks,
               { label: "Search", href: "/shop" },
             ].map((l) => (
+              <Fragment key={l.label}>
               <Link
-                key={l.label}
                 href={l.href}
                 scroll={false}
                 className={`${didone.className} py-2.5 text-[22px] font-normal tracking-[-0.01em] ${
@@ -174,6 +202,16 @@ export default function Header() {
               >
                 {l.label}
               </Link>
+              {l.href === "/rings" && (
+                <ShapeMenu
+                  onPick={() => {
+                    setMobileMenuOpen(false);
+                    toTop();
+                  }}
+                  className="grid shrink-0 grid-cols-5 gap-y-4 pb-4 pt-2"
+                />
+              )}
+              </Fragment>
             ))}
           </nav>
         )}
