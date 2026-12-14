@@ -24,7 +24,7 @@ const groups: { title: string; links: { label: string; href: string; external?: 
       { label: "Track Your Order", href: "/track-order" },
       { label: "Size Guide", href: "/size-guide" },
       { label: "FAQ", href: "/faq" },
-      { label: "Contact", href: "mailto:elanorajewelry2024@gmail.com", external: true },
+      { label: "Contact", href: "mailto:wellsdiamond2025@gmail.com", external: true },
       { label: "Terms of Sale", href: "/terms" },
       { label: "Privacy Policy", href: "/privacy" },
     ],

@@ -49,7 +49,7 @@ const faqs = [
   {
     question: "How can I track my order?",
     answer:
-      "We email you a tracking number as soon as your piece ships. For an update before then, email elanorajewelry2024@gmail.com with your order email address. See Track Your Order for each stage.",
+      "We email you a tracking number as soon as your piece ships. For an update before then, email wellsdiamond2025@gmail.com with your order email address. See Track Your Order for each stage.",
   },
   {
     question: "What if there's a problem with my piece?",
@@ -66,7 +66,7 @@ const faqs = [
   {
     question: "Can I exchange an item for a different size or style?",
     answer:
-      "No. Every piece is made to order just for you, so we can't exchange it. Email us at elanorajewelry2024@gmail.com before you order if you'd like help choosing a size or option.",
+      "No. Every piece is made to order just for you, so we can't exchange it. Email us at wellsdiamond2025@gmail.com before you order if you'd like help choosing a size or option.",
   },
   {
     question: "Is the jewelry gift-ready?",
@@ -118,7 +118,7 @@ export default function FAQPage() {
           Didn&apos;t find your answer?
         </h3>
         <a
-          href="mailto:elanorajewelry2024@gmail.com"
+          href="mailto:wellsdiamond2025@gmail.com"
           className="inline-block border border-foreground text-foreground text-sm tracking-[0.2em] uppercase px-8 py-3 rounded-sm hover:bg-foreground hover:text-white transition-colors"
         >
           Contact Us

@@ -6,7 +6,7 @@ import Link from "next/link";
 export type PolicyBlock = string | { list: string[] };
 export type PolicySection = { title: string; id?: string; blocks: PolicyBlock[] };
 
-export const POLICY_EMAIL = "elanorajewelry2024@gmail.com";
+export const POLICY_EMAIL = "wellsdiamond2025@gmail.com";
 
 export default function PolicyPage({
   title,

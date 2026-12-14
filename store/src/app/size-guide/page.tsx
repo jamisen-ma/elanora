@@ -149,7 +149,7 @@ export default function SizeGuidePage() {
             Our team is happy to help you find the perfect fit.
           </p>
           <a
-            href="mailto:elanorajewelry2024@gmail.com"
+            href="mailto:wellsdiamond2025@gmail.com"
             className="inline-block border border-foreground text-foreground text-sm tracking-[0.2em] uppercase px-8 py-3 rounded-sm hover:bg-foreground hover:text-white transition-colors"
           >
             Contact Us

@@ -125,7 +125,7 @@ export default function ShippingReturnsPage() {
             <p>{SALE_POLICY.noReturns}</p>
             <p>
               Not sure about a size or option? Email us at{" "}
-              <span className="text-foreground">elanorajewelry2024@gmail.com</span>{" "}before you order and we&apos;ll help you choose.
+              <span className="text-foreground">wellsdiamond2025@gmail.com</span>{" "}before you order and we&apos;ll help you choose.
             </p>
             <p>{SALE_POLICY.quality}</p>
             <p>
@@ -139,7 +139,7 @@ export default function ShippingReturnsPage() {
         <div className="bg-cream rounded-sm p-8 text-center">
           <h3 className="text-sm font-medium mb-5">Still have questions?</h3>
           <a
-            href="mailto:elanorajewelry2024@gmail.com"
+            href="mailto:wellsdiamond2025@gmail.com"
             className="inline-block border border-foreground text-foreground text-sm tracking-[0.2em] uppercase px-8 py-3 rounded-sm hover:bg-foreground hover:text-white transition-colors"
           >
             Contact Us

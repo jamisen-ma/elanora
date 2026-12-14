@@ -49,7 +49,7 @@ export default function RingBuilder() {
     ["Ring size", size],
   ];
 
-  const requestLink = `mailto:elanorajewelry2024@gmail.com?subject=${encodeURIComponent(
+  const requestLink = `mailto:wellsdiamond2025@gmail.com?subject=${encodeURIComponent(
     `Ring Studio request — ${settingChoice?.name ?? "Custom ring"}`,
   )}&body=${encodeURIComponent(
     `Hello Wells Diamonds,\n\nI’d like to discuss this engagement ring: \n\n${ringDetails

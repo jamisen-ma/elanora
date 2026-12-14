@@ -8,7 +8,7 @@ import { isMailConfigured, sendMail, STORE_EMAIL } from "@/lib/mail";
 
 // Stripe calls this when an order is paid or refunded (set up in Stripe → Developers → Webhooks,
 // sending checkout.session.completed, checkout.session.async_payment_succeeded and
-// charge.refunded to https://elanorajewelry.com/api/stripe/webhook). Every request is checked
+// charge.refunded to https://wellsdiamond.com/api/stripe/webhook). Every request is checked
 // against STRIPE_WEBHOOK_SECRET, so nobody else can post fake orders.
 //
 // A newly paid order is saved, then the customer gets an order confirmation email (with a copy to
