@@ -85,8 +85,15 @@ export default function CheckoutClient({ status }: { status: "success" | "cancel
     return (
       <div className="max-w-2xl mx-auto px-4 py-20 text-center">
         <h1 className="text-2xl font-light mb-3">Thank you for your order</h1>
+        <p className="text-warm-gray text-sm mb-4">
+          Your payment went through. A confirmation email will be sent to you within 24 hours, and we&apos;ll be in touch when your piece ships.
+        </p>
         <p className="text-warm-gray text-sm mb-6">
-          Your payment went through. A receipt is on its way to your email, and we&apos;ll be in touch when your piece ships.
+          Didn&apos;t get it within 24 hours? Contact us at{" "}
+          <a href="mailto:wellsdiamond2025@gmail.com" className="text-foreground underline underline-offset-2 hover:text-gold">
+            wellsdiamond2025@gmail.com
+          </a>
+          .
         </p>
         <Link
           href="/shop"
