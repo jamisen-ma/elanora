@@ -112,8 +112,15 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
   // "Round lab-grown diamond" / "Round moissanite": the stone group names the stone; diamonds always
   // say lab-grown, so they are never confused with the moissanite pieces (user, 2026-12-10).
+  // The shape only leads when it is the piece's defining stone, i.e. the name says it ("Pear Solitaire…").
+  // On design pieces the shape tag is an accent (the angel wings' pear drop, the snowflakes' round stones):
+  // there the eyebrow and breadcrumb say the stone alone, so they don't read as "pear necklaces" (user, 2026-12-14).
+  // The shape tag still drives the Diamond Shape filter.
   const stoneWord = item.stoneGroup === "Diamond" ? "lab-grown diamond" : item.stoneGroup.toLowerCase();
-  const eyebrow = item.shape ? `${item.shape} ${stoneWord}` : item.type;
+  const shapeLabel = item.shape && new RegExp(`\\b${item.shape}\\b`, "i").test(item.name) ? item.shape : undefined;
+  const eyebrow = shapeLabel
+    ? `${shapeLabel} ${stoneWord}`
+    : item.stoneGroup === "Diamond" || item.stoneGroup === "Moissanite" ? stoneWord : item.type;
   const shapes = shapeVariants(item).map((v) => ({ shape: v.shape!, href: productHref(v) }));
 
   return (
@@ -138,10 +145,10 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             >
               {item.type}
             </Link>
-            {item.shape && (
+            {shapeLabel && (
               <>
                 <span className="mx-2.5 text-[#1d1d1f]/60">/</span>
-                <span className="underline decoration-[#1d1d1f]/60 underline-offset-[5px]">{item.shape}</span>
+                <span className="underline decoration-[#1d1d1f]/60 underline-offset-[5px]">{shapeLabel}</span>
               </>
             )}
           </nav>
