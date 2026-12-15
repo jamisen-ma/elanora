@@ -20,7 +20,7 @@ const bodySans = Alegreya_Sans({
 
 const SITE_TITLE = "Wells Diamonds | Lab-Grown Diamond Jewelry, Made to Order";
 const SITE_DESCRIPTION =
-  "Lab-grown diamond necklaces, rings, earrings and tennis bracelets in 14K and 18K gold, made to order. " +
+  "Lab-grown diamond necklaces, rings, earrings and tennis bracelets in 9K, 14K and 18K gold, made to order. " +
   "Pink, yellow and blue diamonds, angel wing pendants and custom fine jewelry.";
 
 export const metadata: Metadata = {
@@ -43,6 +43,7 @@ export const metadata: Metadata = {
     "angel wing necklace",
     "colored diamond jewelry",
     "14k gold diamond jewelry",
+    "9k gold diamond jewelry",
     "custom fine jewelry",
     "made to order jewelry",
   ],

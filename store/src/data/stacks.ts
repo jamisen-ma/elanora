@@ -42,6 +42,12 @@ export const RING_STACKS: RingStack[] = [
     product: "juliette-ring-stack",
     rings: ["round-ivy-vine-diamond-ring", "chevron-pave-diamond-band", "fairy-blossom-diamond-band"],
   },
+  {
+    // user, 2026-12-15: a couple's set — the women's princess kite ring and the men's brushed baguette band
+    slug: "princess-kite-couple",
+    product: "princess-kite-couple-ring-set",
+    rings: ["princess-kite-brushed-diamond-ring", "brushed-baguette-diamond-band"],
+  },
 ];
 
 export const getStack = (slug: string) => RING_STACKS.find((s) => s.slug === slug);

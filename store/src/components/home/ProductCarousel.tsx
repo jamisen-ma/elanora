@@ -70,8 +70,10 @@ export default function ProductCarousel({
         aria-label={label}
         className="flex snap-x snap-mandatory gap-4 overflow-x-auto [scrollbar-width:none] sm:gap-6 lg:gap-8 [&::-webkit-scrollbar]:hidden"
       >
+        {/* `relative`: the cards' screen-reader-only price labels are absolutely positioned; without a positioned
+            ancestor inside the scroller they escaped its clipping and made the whole page scroll sideways (2026-12-15). */}
         {Children.map(children, (child) => (
-          <li className={`shrink-0 snap-start ${cardClass}`}>{child}</li>
+          <li className={`relative shrink-0 snap-start ${cardClass}`}>{child}</li>
         ))}
       </ul>
 

@@ -5,9 +5,9 @@ import { catalog } from "@/data/catalog";
 export const metadata: Metadata = {
   title: "Shop All Lab-Grown Diamond Jewelry",
   description:
-    "Shop all Wells Diamonds jewelry: lab-grown diamond necklaces, rings, earrings and tennis bracelets in 14K and 18K gold, made to order.",
+    "Shop all Wells Diamonds jewelry: lab-grown diamond necklaces, rings, earrings and tennis bracelets in 9K, 14K and 18K gold, made to order.",
   alternates: { canonical: "/shop" },
-  openGraph: { title: "Shop All Lab-Grown Diamond Jewelry | Wells Diamonds", description: "Shop all Wells Diamonds jewelry: lab-grown diamond necklaces, rings, earrings and tennis bracelets in 14K and 18K gold, made to order.", url: "/shop" },
+  openGraph: { title: "Shop All Lab-Grown Diamond Jewelry | Wells Diamonds", description: "Shop all Wells Diamonds jewelry: lab-grown diamond necklaces, rings, earrings and tennis bracelets in 9K, 14K and 18K gold, made to order.", url: "/shop" },
 };
 
 // The lab-grown diamond shop: every piece except the moissanite-only ones, which live on /moissanite
@@ -20,7 +20,7 @@ export default function ShopPage() {
       showTypeFilter
       banner={{
         title: "Lab-Grown Diamonds",
-        subline: "Lab-grown diamond jewelry in 14K and 18K gold, made to order for the life you live.",
+        subline: "Lab-grown diamond jewelry in 9K, 14K and 18K gold, made to order for the life you live.",
         photo: { src: "/images/shop/banner/tennis-layers.webp", alt: "Three layered diamond tennis necklaces worn with a white satin slip dress" },
         // Every category of the site in one row (user, 2026-12-14): the type tiles filter this grid, the
         // other three link to their own pages.

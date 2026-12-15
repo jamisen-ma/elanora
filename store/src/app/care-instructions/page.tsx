@@ -5,11 +5,11 @@ import { SALE_POLICY } from "@/data/customOrderPolicy";
 export const metadata: Metadata = {
   title: "Materials & Care",
   description:
-    "What Wells Diamonds jewelry is made of — IGI-certified lab-grown diamonds, solid 14K and 18K gold, platinum and sterling silver — and how to care for it.",
+    "What Wells Diamonds jewelry is made of — IGI-certified lab-grown diamonds, solid 9K, 14K and 18K gold, platinum and sterling silver — and how to care for it.",
 };
 
 // Materials as sold in the catalogue (2026-11-14): lab-grown diamonds (all IGI certified), solid
-// 14K / 18K gold in yellow, white and rose, platinum (Design Your Ring settings), 925 sterling
+// 9K / 14K / 18K gold in yellow, white and rose, platinum (Design Your Ring settings), 925 sterling
 // silver and yellow gold over sterling silver on a few pieces, and pearls on one ring.
 
 const Diamond = () => <span className="text-gold mt-0.5 text-[8px]">&#9670;</span>;
@@ -53,7 +53,7 @@ export default function CareInstructionsPage() {
           intro="Every Wells Diamonds piece is made to order in fine materials. The exact metal and stones of each piece are listed on its product page."
           items={[
             ["Lab-grown diamonds", `Real diamonds, with the same hardness, sparkle and chemistry as mined diamonds, grown in a lab. ${SALE_POLICY.certificate}`],
-            ["Solid 14K and 18K gold", "In yellow, white and rose gold. 14K is 58.5% pure gold and especially durable for everyday wear; 18K is 75% pure gold, with a richer color."],
+            ["Solid 9K, 14K and 18K gold", "In yellow, white and rose gold. 9K is 37.5% pure gold, the most affordable and hardest-wearing; 14K is 58.5% pure gold and durable for everyday wear; 18K is 75% pure gold, with a richer color."],
             ["Platinum", "A naturally white, dense and durable metal, offered for engagement ring settings."],
             ["925 sterling silver", "Offered on a few pieces, in white or with a yellow gold finish. Each product page shows which metals that piece comes in."],
             ["Pearls", "Featured on selected designs."],

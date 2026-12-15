@@ -6,7 +6,7 @@ import { STACKS_HREF, stackProducts } from "@/data/stacks";
 
 export const metadata = {
   title: "Ring Stacks",
-  description: "Lab-grown diamond ring stacks: an engagement ring with the bands designed to sit with it. Buy the set or any ring on its own, made to order in 14K or 18K gold.",
+  description: "Lab-grown diamond ring stacks: an engagement ring with the bands designed to sit with it. Buy the set or any ring on its own, made to order in 9K, 14K or 18K gold.",
   alternates: { canonical: STACKS_HREF },
   openGraph: { title: "Ring Stacks | Wells Diamonds", description: "Lab-grown diamond ring stacks: an engagement ring with the bands designed to sit with it. Buy the set or any ring on its own.", url: STACKS_HREF },
 };

@@ -4,7 +4,7 @@ import { Cormorant_Garamond } from "next/font/google";
 import type { JewelryType } from "@/data/catalog";
 
 // Category banner at the top of a shop page, laid out like the TYC Fine Jewellers reference the user
-// sent on 2026-12-12: one pale pink band, the title, one line and a row of translucent category tiles
+// sent on 2026-12-12: one pale champagne band, the title, one line and a row of translucent category tiles
 // centred on the full width, and an editorial photo pinned to the right edge whose left side fades into
 // the band. Below lg the photo sits on top and the copy and tiles follow. A tile with a `type` filters the
 // grid below to that jewelry type (picking it again shows everything); a tile with an `href` links to that
@@ -13,7 +13,8 @@ import type { JewelryType } from "@/data/catalog";
 // in one line beside the photo.
 
 const serif = Cormorant_Garamond({ subsets: ["latin"], weight: ["400"] });
-const BAND = "#f4e4e3";
+// Champagne white-gold band (user, 2026-12-15: "横幅背景变成香槟白金色"); it was the pale pink #f4e4e3 before.
+const BAND = "#f1e9db";
 
 export interface CategoryBannerProps {
   title: string;

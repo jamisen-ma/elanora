@@ -136,4 +136,14 @@ export const productCodes: Record<string, string> = {
   "emerald-bezel-three-stone-diamond-ring": "EL-RG-EM-123",
   "oval-bezel-diamond-ring": "EL-RG-OV-124",
   "marquise-cluster-diamond-ring": "EL-RG-MQ-125",
+  "oval-halo-moissanite-ring": "EL-RG-OV-126", // moissanite
+  "princess-kite-brushed-diamond-ring": "EL-RG-PR-127", // Princess Kite couple set
+  "brushed-baguette-diamond-band": "EL-RG-BG-128", // Princess Kite couple set
+  "princess-kite-couple-ring-set": "EL-RG-ST-129", // the two rings above as a set
+  "three-row-pave-moissanite-band": "EL-RG-RD-130", // moissanite
+  "marquise-bypass-moissanite-ring-set": "EL-RG-MQ-131", // moissanite, set of two
+  "criss-cross-pave-moissanite-ring": "EL-RG-RD-132", // moissanite
+  "cushion-vine-moissanite-ring-set": "EL-RG-CU-133", // moissanite, set of two
+  "sixteen-stone-x-diamond-eternity-band": "EL-RG-RD-134",
+  "rainbow-sapphire-marquise-band": "EL-RG-MQ-135", // marquise sapphires (renamed from the oval slug 2026-12-16)
 };

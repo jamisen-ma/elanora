@@ -4,9 +4,9 @@ import { catalog } from "@/data/catalog";
 export const metadata = {
   title: "Lab-Grown Diamond Earrings & Studs",
   description:
-    "Shop lab-grown diamond earrings: solitaire studs, halo studs and colored diamond earrings in 14K and 18K gold. Made to order.",
+    "Shop lab-grown diamond earrings: solitaire studs, halo studs and colored diamond earrings in 9K, 14K and 18K gold. Made to order.",
   alternates: { canonical: "/earrings" },
-  openGraph: { title: "Lab-Grown Diamond Earrings & Studs | Wells Diamonds", description: "Shop lab-grown diamond earrings: solitaire studs, halo studs and colored diamond earrings in 14K and 18K gold. Made to order.", url: "/earrings" },
+  openGraph: { title: "Lab-Grown Diamond Earrings & Studs | Wells Diamonds", description: "Shop lab-grown diamond earrings: solitaire studs, halo studs and colored diamond earrings in 9K, 14K and 18K gold. Made to order.", url: "/earrings" },
 };
 
 // The halo studs added with a single image so far go last (user, 2026-11-08); the rest are newest first.

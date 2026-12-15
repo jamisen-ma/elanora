@@ -44,10 +44,10 @@ export default function HomePage() {
       </section>
 
       {/* ============================================ */}
-      {/* 02 — MOST LOVED, the second screen           */}
+      {/* 02 — COLLECTIONS (sideways row of tiles)     */}
       {/* ============================================ */}
-      {/* Products and order: src/data/signaturePieces.ts (adjusted from TikTok results). */}
-      <SignaturePieces />
+      {/* Swapped with Most Loved (user, 2026-12-15): the collection doorways come right under the hero. */}
+      <CollectionStrip />
 
       {/* ============================================ */}
       {/* BRAND AESTHETIC — mosaic + text window       */}
@@ -61,9 +61,10 @@ export default function HomePage() {
           2026-12-10 at the user's request; the component and the /series page are kept. */}
 
       {/* ============================================ */}
-      {/* 03 — COLLECTIONS (sideways row of tiles)     */}
+      {/* 03 — THE CLASSICS                            */}
       {/* ============================================ */}
-      <CollectionStrip />
+      {/* Products and order: src/data/signaturePieces.ts (the classic staples; was Most Loved). */}
+      <SignaturePieces />
 
       {/* ============================================ */}
       {/* 04 — CUSTOM DESIGN ("Design your jewelry")   */}
