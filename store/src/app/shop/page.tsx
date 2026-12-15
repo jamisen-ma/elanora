@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import CategoryCollection from "@/components/shop/CategoryCollection";
 import { catalog } from "@/data/catalog";
+import { SHARE_IMAGE } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Shop All Lab-Grown Diamond Jewelry",
   description:
     "Shop all Wells Diamonds jewelry: lab-grown diamond necklaces, rings, earrings and tennis bracelets in 14K and 18K gold, made to order.",
   alternates: { canonical: "/shop" },
-  openGraph: { title: "Shop All Lab-Grown Diamond Jewelry | Wells Diamonds", description: "Shop all Wells Diamonds jewelry: lab-grown diamond necklaces, rings, earrings and tennis bracelets in 14K and 18K gold, made to order.", url: "/shop" },
+  openGraph: { title: "Shop All Lab-Grown Diamond Jewelry | Wells Diamonds", description: "Shop all Wells Diamonds jewelry: lab-grown diamond necklaces, rings, earrings and tennis bracelets in 14K and 18K gold, made to order.", url: "/shop", images: [SHARE_IMAGE] },
 };
 
 // The lab-grown diamond shop: every piece except the moissanite-only ones, which live on /moissanite

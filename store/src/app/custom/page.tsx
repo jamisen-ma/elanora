@@ -3,13 +3,14 @@ import Image from "next/image";
 import { Cormorant_Garamond } from "next/font/google";
 import CustomRequest from "@/components/custom/CustomRequest";
 import Link from "next/link";
+import { SHARE_IMAGE } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Custom Lab-Grown Diamond Jewelry",
   description:
     "Custom lab-grown diamond jewelry: any diamond color, size, metal or style. Share a photo or describe your idea and we make it to order.",
   alternates: { canonical: "/custom" },
-  openGraph: { title: "Custom Lab-Grown Diamond Jewelry | Wells Diamonds", description: "Custom lab-grown diamond jewelry: any diamond color, size, metal or style. Share a photo or describe your idea and we make it to order.", url: "/custom" },
+  openGraph: { title: "Custom Lab-Grown Diamond Jewelry | Wells Diamonds", description: "Custom lab-grown diamond jewelry: any diamond color, size, metal or style. Share a photo or describe your idea and we make it to order.", url: "/custom", images: [SHARE_IMAGE] },
 };
 
 const serif = Cormorant_Garamond({ subsets: ["latin"], weight: ["400"] });

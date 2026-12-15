@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CUSTOM_POLICY, CUSTOM_TERMS, SALE_POLICY } from "@/data/customOrderPolicy";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/shipping-returns" },
   title: "Shipping & Returns",
   description:
     "Wells Diamonds production time, shipping and order policy: every piece is made to order.",

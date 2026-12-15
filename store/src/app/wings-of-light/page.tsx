@@ -1,5 +1,6 @@
 import CategoryCollection from "@/components/shop/CategoryCollection";
 import { catalog } from "@/data/catalog";
+import { SHARE_IMAGE } from "@/lib/site";
 
 // Wings of Light: the Angel Wing series (necklaces, earrings, bracelets in pink, blue and
 // yellow), reached from the homepage theme window. Filter by jewelry type and stone color.
@@ -9,7 +10,7 @@ export const metadata = {
   description:
     "The Wells Diamonds angel wing collection: pavé lab-grown diamond wings with a pink, yellow or blue pear-shaped diamond drop. Necklaces, bracelets and earrings in 14K gold.",
   alternates: { canonical: "/wings-of-light" },
-  openGraph: { title: "Angel Wing Diamond Necklaces & Jewelry | Wells Diamonds", description: "The Wells Diamonds angel wing collection: pavé lab-grown diamond wings with a pink, yellow or blue pear-shaped diamond drop. Necklaces, bracelets and earrings in 14K gold.", url: "/wings-of-light" },
+  openGraph: { title: "Angel Wing Diamond Necklaces & Jewelry | Wells Diamonds", description: "The Wells Diamonds angel wing collection: pavé lab-grown diamond wings with a pink, yellow or blue pear-shaped diamond drop. Necklaces, bracelets and earrings in 14K gold.", url: "/wings-of-light", images: [SHARE_IMAGE] },
 };
 
 const COLORS = ["Pink", "Blue", "Yellow"];

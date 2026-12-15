@@ -3,6 +3,7 @@ import PolicyPage, { POLICY_EMAIL, type PolicySection } from "@/components/Polic
 import { CUSTOM_POLICY, CUSTOM_TERMS, SALE_POLICY } from "@/data/customOrderPolicy";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/terms" },
   title: "Terms of Sale",
   description: "The terms that apply when you order from Wells Diamonds: made-to-order pieces, payment, shipping and order policy.",
 };

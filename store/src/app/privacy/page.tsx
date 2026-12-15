@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import PolicyPage, { POLICY_EMAIL, type PolicySection } from "@/components/PolicyPage";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/privacy" },
   title: "Privacy Policy",
   description: "How Wells Diamonds collects, uses, shares and protects your personal information.",
 };
