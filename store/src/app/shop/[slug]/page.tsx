@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Cormorant_Garamond } from "next/font/google";
-import { catalog, getCatalogItem, productHref, shapeVariants } from "@/data/catalog";
+import { catalog, getCatalogItem, productHref, shapeVariants, productionRange } from "@/data/catalog";
 import { STACKS_HREF, getStack, stackFor, stackProduct, stackRings } from "@/data/stacks";
 import StackSet from "@/components/stacks/StackSet";
 import ProductGallery from "@/components/shop/ProductGallery";
@@ -75,13 +75,13 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       title: "Made to Order",
       // Shared by every product page (current and future). The IGI line is about diamonds, so pieces
       // with another stone (moissanite, pearl) leave it out.
-      body: <p>Every Wells Diamonds piece is made to order: we start making it after you order. {SALE_POLICY.production} {item.stoneGroup === "Diamond" ? `${SALE_POLICY.certificate} ` : ""}{SALE_POLICY.preview}</p>,
+      body: <p>Every Wells Diamonds piece is made to order: we start making it after you order. {SALE_POLICY.productionFor(productionRange(item))} {item.stoneGroup === "Diamond" ? `${SALE_POLICY.certificate} ` : ""}{SALE_POLICY.preview}</p>,
     },
     {
       title: "Shipping",
       body: (
         <p>
-          Ships with tracking once your piece is made (production time: 2–8 weeks), to the US, Canada, the UK and Australia.
+          Ships with tracking once your piece is made (production time: {productionRange(item)}), to the US, Canada, the UK and Australia.
           Free in the US when you join Wells Diamonds with your email at checkout; other countries are priced by destination.{" "}
           <Link href="/shipping-returns" className="underline underline-offset-4 hover:text-[#1d1d1f]">
             Shipping

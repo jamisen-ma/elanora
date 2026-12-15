@@ -44,7 +44,10 @@ export const SALE_POLICY = {
   noCancel:
     "Orders can't be cancelled once placed: we start preparing materials and production for your piece as soon as you order.",
   production:
-    "Production takes 2–8 weeks. This is an estimate: more detailed pieces can take longer, and we'll email you if your piece needs more time.",
+    "Production takes 2–8 weeks (1–2 weeks for moissanite pieces). This is an estimate: more detailed pieces can take longer, and we'll email you if your piece needs more time.",
+  // The same promise for one piece, with its own production time (moissanite: 1–2 weeks).
+  productionFor: (range: string) =>
+    `Production takes ${range}. This is an estimate: more detailed pieces can take longer, and we'll email you if your piece needs more time.`,
   certificate: "Every Wells Diamonds diamond comes with an IGI certificate.",
   preview: "Before your piece ships, we inspect it and send you photos or a short video of the finished piece.",
   // Quality concerns are reviewed, with no promised outcome (user, 2026-11-14).

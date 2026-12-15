@@ -22,7 +22,7 @@ const faqs = [
   {
     question: "How long does shipping take?",
     answer:
-      "Every piece is made to order. Production takes 2–8 weeks before it ships; this is an estimate, and more detailed pieces can take longer. Shipping within the US is free when you join Wells Diamonds with your email at checkout; shipping to other countries is priced by destination.",
+      "Every piece is made to order. Production takes 2–8 weeks before it ships, or 1–2 weeks for moissanite pieces; this is an estimate, and more detailed pieces can take longer. Shipping within the US is free when you join Wells Diamonds with your email at checkout; shipping to other countries is priced by destination.",
   },
   {
     question: "Do you ship internationally?",

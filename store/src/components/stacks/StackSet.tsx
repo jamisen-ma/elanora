@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { formatUSD, optionPrice, productHref, type CatalogItem } from "@/data/catalog";
+import { formatUSD, optionPrice, productHref, productionWeeks, type CatalogItem } from "@/data/catalog";
 import { percentOffFor, salePrice } from "@/data/promo";
 import { useCart } from "@/context/CartContext";
 import { trackEvent } from "@/components/Analytics";
@@ -35,6 +35,8 @@ export default function StackSet({ stack, rings }: { stack: RingStack; rings: Ca
     return list === null ? null : salePrice(list, percentOffFor(r, r.carats?.[0] ?? ""));
   };
   const chosen = rings.filter((r) => ticked[r.slug]);
+  // The set takes as long as its slowest ring (moissanite rings 1–2 weeks, diamond rings 2–8).
+  const setWeeks = rings.map(productionWeeks).reduce((a, b) => (b[1] > a[1] ? b : a), productionWeeks(rings[0] ?? { stoneGroup: "Diamond" }));
   const total = chosen.reduce((sum, r) => sum + (priceOf(r) ?? 0), 0);
   const ready = chosen.length > 0 && !!metal && !!size;
 
@@ -154,7 +156,7 @@ export default function StackSet({ stack, rings }: { stack: RingStack; rings: Ca
               ? "Choose a ring size"
               : `Add ${chosen.length} ${chosen.length === 1 ? "ring" : "rings"} to bag · ${formatUSD(total)}`}
       </button>
-      <p className="mt-3 text-center text-[13px] leading-relaxed text-[#6e6e73]">Made to order. Production time: 2–8 weeks.</p>
+      <p className="mt-3 text-center text-[13px] leading-relaxed text-[#6e6e73]">Made to order. Production time: {setWeeks.join("–")} weeks.</p>
     </div>
   );
 }

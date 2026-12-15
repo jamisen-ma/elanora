@@ -140,6 +140,11 @@ export interface StoneOption {
 export const CARATS = ["1ct", "1.5ct", "2ct", "2.5ct", "3ct", "3.5ct", "4ct", "4.5ct"];
 export const CARAT_LEAD_TIME = "Made to order (8-10 wks)";
 
+// Production time in weeks: moissanite pieces are made in 1–2 weeks (user, 2026-12-16); everything else 2–8.
+export const productionWeeks = (item: { stoneGroup: string }): readonly [number, number] =>
+  item.stoneGroup === "Moissanite" ? [1, 2] : [2, 8];
+export const productionRange = (item: { stoneGroup: string }) => productionWeeks(item).join("–") + " weeks";
+
 // Metal options offered on the rings.
 export const RING_METALS = ["14k Yellow Gold", "14k White Gold", "14k Rose Gold", "Platinum"];
 
