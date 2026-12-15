@@ -13,7 +13,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
   });
 
   const categories = ["/necklaces", "/rings", "/earrings", "/bracelets", "/shop", "/moissanite", "/engagement", "/bands", "/stacks"];
-  const collections = ["/wings-of-light", "/series", "/in-color", "/new-arrivals", "/custom", "/made-yours"];
+  // Not listed: /in-color, /new-arrivals, /made-yours, /collections, /archive and /product redirect
+  // to /shop for now (next.config.ts), and a sitemap should only list pages that load.
+  const collections = ["/wings-of-light", "/series", "/custom", "/engagement/design", "/the-edit"];
   const info = ["/about", "/faq", "/size-guide", "/care-instructions", "/shipping-returns"];
   const series = SERIES.map((s) => s.href).filter((h) => h.startsWith("/series/"));
 

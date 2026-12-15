@@ -4,7 +4,7 @@
 import type { CatalogItem } from "@/data/catalog";
 import { productHref } from "@/data/catalog";
 import { percentOffFor, salePrice } from "@/data/promo";
-import { SITE_NAME, absoluteUrl } from "./site";
+import { SHIP_COUNTRIES, SITE_NAME, STANDARD_SHIPPING_USD, absoluteUrl } from "./site";
 
 const TYPE_NOUN: Record<CatalogItem["type"], string> = {
   Rings: "ring",
@@ -109,7 +109,22 @@ export function productJsonLd(item: CatalogItem, categoryPath: string) {
       availability: "https://schema.org/MadeToOrder",
       itemCondition: "https://schema.org/NewCondition",
       url,
-      seller: { "@type": "Organization", name: SITE_NAME },
+      seller: { "@type": "OnlineStore", "@id": absoluteUrl("/#store"), name: SITE_NAME },
+      // Flat standard rate to every country checkout ships to; production (2–8 weeks) is the handling time.
+      shippingDetails: {
+        "@type": "OfferShippingDetails",
+        shippingRate: { "@type": "MonetaryAmount", value: STANDARD_SHIPPING_USD.toFixed(2), currency: "USD" },
+        shippingDestination: SHIP_COUNTRIES.map((c) => ({ "@type": "DefinedRegion", addressCountry: c })),
+        deliveryTime: {
+          "@type": "ShippingDeliveryTime",
+          handlingTime: { "@type": "QuantitativeValue", minValue: 14, maxValue: 56, unitCode: "DAY" },
+        },
+      },
+      hasMerchantReturnPolicy: {
+        "@type": "MerchantReturnPolicy",
+        applicableCountry: SHIP_COUNTRIES,
+        returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+      },
     };
   }
   return {

@@ -1,12 +1,13 @@
 import CategoryCollection from "@/components/shop/CategoryCollection";
 import { byType } from "@/data/catalog";
+import { SHARE_IMAGE } from "@/lib/site";
 
 export const metadata = {
   title: "Lab-Grown Diamond Rings",
   description:
     "Shop lab-grown diamond rings: solitaire, halo, pavé and three-stone styles in 14K gold and platinum, 1 to 4.5 carats. Made to order in your ring size.",
   alternates: { canonical: "/rings" },
-  openGraph: { title: "Lab-Grown Diamond Rings | Wells Diamonds", description: "Shop lab-grown diamond rings: solitaire, halo, pavé and three-stone styles in 14K gold and platinum, 1 to 4.5 carats. Made to order in your ring size.", url: "/rings" },
+  openGraph: { title: "Lab-Grown Diamond Rings | Wells Diamonds", description: "Shop lab-grown diamond rings: solitaire, halo, pavé and three-stone styles in 14K gold and platinum, 1 to 4.5 carats. Made to order in your ring size.", url: "/rings", images: [SHARE_IMAGE] },
 };
 
 // First screen (user, 2026-11-11): a classic staple, a piece with a distinctive design, an easier price

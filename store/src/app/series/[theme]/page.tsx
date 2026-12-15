@@ -13,7 +13,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ theme: string }> }) {
   const { theme } = await params;
   const s = themes.find((t) => t.slug === theme);
-  return s ? { title: s.title, description: s.line } : {};
+  return s ? { title: s.title, description: s.line, alternates: { canonical: s.href } } : {};
 }
 
 export default async function ThemePage({ params }: { params: Promise<{ theme: string }> }) {

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Cormorant_Garamond } from "next/font/google";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/about" },
   title: "Our Story",
   description:
     "Jewelry to keep: thoughtful design, lasting quality and accessible pricing, with lab-grown diamonds.",

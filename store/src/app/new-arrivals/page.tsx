@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { getAllProducts } from "@/data/products";
 import ProductCard from "@/components/ProductCard";
+import { SHARE_IMAGE } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "New Arrivals",
   description:
     "The newest lab-grown diamond necklaces, rings, earrings and bracelets from Wells Diamonds, made to order.",
   alternates: { canonical: "/new-arrivals" },
-  openGraph: { title: "New Arrivals | Wells Diamonds", description: "The newest lab-grown diamond necklaces, rings, earrings and bracelets from Wells Diamonds, made to order.", url: "/new-arrivals" },
+  openGraph: { title: "New Arrivals | Wells Diamonds", description: "The newest lab-grown diamond necklaces, rings, earrings and bracelets from Wells Diamonds, made to order.", url: "/new-arrivals", images: [SHARE_IMAGE] },
 };
 
 export default function NewArrivalsPage() {

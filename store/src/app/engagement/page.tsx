@@ -1,5 +1,6 @@
 import CategoryCollection from "@/components/shop/CategoryCollection";
 import { inCollection } from "@/data/catalog";
+import { SHARE_IMAGE } from "@/lib/site";
 
 // Engagement Rings (user, 2026-12-14): the old Engagement & Bridal page with its editorial hero is gone; this is
 // one of the category tabs in the Pride-style layout. It lists the engagement rings tagged "engagement-bridal",
@@ -11,7 +12,7 @@ export const metadata = {
   description:
     "Lab-grown diamond engagement rings: solitaire, halo, pavé and three-stone settings in 14K gold and platinum. Design your own ring, made to order.",
   alternates: { canonical: "/engagement" },
-  openGraph: { title: "Lab-Grown Diamond Engagement Rings | Wells Diamonds", description: "Lab-grown diamond engagement rings: solitaire, halo, pavé and three-stone settings in 14K gold and platinum. Design your own ring, made to order.", url: "/engagement" },
+  openGraph: { title: "Lab-Grown Diamond Engagement Rings | Wells Diamonds", description: "Lab-grown diamond engagement rings: solitaire, halo, pavé and three-stone settings in 14K gold and platinum. Design your own ring, made to order.", url: "/engagement", images: [SHARE_IMAGE] },
 };
 
 export default function EngagementPage() {

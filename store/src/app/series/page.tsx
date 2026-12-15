@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { cormorant as serif } from "@/lib/fonts";
 import { SERIES } from "@/data/series";
+import { SHARE_IMAGE } from "@/lib/site";
 
 // The Collections overview: every themed collection as a large image tile with its title and
 // Discover, Graff-style. One full-width tile per row on phones, two per row from md up.
@@ -11,7 +12,7 @@ export const metadata = {
   description:
     "Wells Diamonds collections: Wings of Light angel wing pieces, Le Parfum perfume bottle pendants, Cocktail Hour and Snowfall. Lab-grown diamonds, made to order.",
   alternates: { canonical: "/series" },
-  openGraph: { title: "Jewelry Collections | Wells Diamonds", description: "Wells Diamonds collections: Wings of Light angel wing pieces, Le Parfum perfume bottle pendants, Cocktail Hour and Snowfall. Lab-grown diamonds, made to order.", url: "/series" },
+  openGraph: { title: "Jewelry Collections | Wells Diamonds", description: "Wells Diamonds collections: Wings of Light angel wing pieces, Le Parfum perfume bottle pendants, Cocktail Hour and Snowfall. Lab-grown diamonds, made to order.", url: "/series", images: [SHARE_IMAGE] },
 };
 
 export default function SeriesPage() {

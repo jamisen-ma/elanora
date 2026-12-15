@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/size-guide" },
   title: "Size Guide",
   description: "Find your perfect fit with our ring and necklace sizing guide.",
 };

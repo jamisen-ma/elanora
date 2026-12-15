@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SALE_POLICY } from "@/data/customOrderPolicy";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/care-instructions" },
   title: "Materials & Care",
   description:
     "What Wells Diamonds jewelry is made of — IGI-certified lab-grown diamonds, solid 14K and 18K gold, platinum and sterling silver — and how to care for it.",
