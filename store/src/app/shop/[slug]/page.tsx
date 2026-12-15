@@ -7,6 +7,7 @@ import StackSet from "@/components/stacks/StackSet";
 import ProductGallery from "@/components/shop/ProductGallery";
 import ProductPurchase from "@/components/shop/ProductPurchase";
 import ProductPrice from "@/components/shop/ProductPrice";
+import PayOverTime from "@/components/shop/PayOverTime";
 import { MetalProvider } from "@/components/shop/MetalContext";
 import { StoneLine, StoneList } from "@/components/shop/StoneAware";
 import { PAGE_BG } from "@/components/shop/ProductFrame";
@@ -179,6 +180,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               </Link>
             ) : null}
           </div>
+          {!item.customName && <PayOverTime item={item} className="mt-2 min-h-[20px]" />}
 
           {setStack ? (
             <StackSet stack={setStack} rings={stackRings(setStack)} />
