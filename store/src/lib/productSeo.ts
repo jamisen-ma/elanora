@@ -2,7 +2,7 @@
 // schema.org Product data (price range, availability, brand) for Google rich results.
 
 import type { CatalogItem } from "@/data/catalog";
-import { productHref } from "@/data/catalog";
+import { productHref, productionWeeks } from "@/data/catalog";
 import { percentOffFor, salePrice } from "@/data/promo";
 import { SHIP_COUNTRIES, SITE_NAME, STANDARD_SHIPPING_USD, absoluteUrl } from "./site";
 
@@ -110,14 +110,14 @@ export function productJsonLd(item: CatalogItem, categoryPath: string) {
       itemCondition: "https://schema.org/NewCondition",
       url,
       seller: { "@type": "OnlineStore", "@id": absoluteUrl("/#store"), name: SITE_NAME },
-      // Flat standard rate to every country checkout ships to; production (2–8 weeks) is the handling time.
+      // Flat standard rate to every country checkout ships to; production (2–8 weeks; moissanite 1–2) is the handling time.
       shippingDetails: {
         "@type": "OfferShippingDetails",
         shippingRate: { "@type": "MonetaryAmount", value: STANDARD_SHIPPING_USD.toFixed(2), currency: "USD" },
         shippingDestination: SHIP_COUNTRIES.map((c) => ({ "@type": "DefinedRegion", addressCountry: c })),
         deliveryTime: {
           "@type": "ShippingDeliveryTime",
-          handlingTime: { "@type": "QuantitativeValue", minValue: 14, maxValue: 56, unitCode: "DAY" },
+          handlingTime: { "@type": "QuantitativeValue", minValue: productionWeeks(item)[0] * 7, maxValue: productionWeeks(item)[1] * 7, unitCode: "DAY" },
         },
       },
       hasMerchantReturnPolicy: {

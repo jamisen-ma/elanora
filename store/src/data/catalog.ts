@@ -140,6 +140,11 @@ export interface StoneOption {
 export const CARATS = ["1ct", "1.5ct", "2ct", "2.5ct", "3ct", "3.5ct", "4ct", "4.5ct"];
 export const CARAT_LEAD_TIME = "Made to order (8-10 wks)";
 
+// Production time in weeks: moissanite pieces are made in 1–2 weeks (user, 2026-12-16); everything else 2–8.
+export const productionWeeks = (item: { stoneGroup: string }): readonly [number, number] =>
+  item.stoneGroup === "Moissanite" ? [1, 2] : [2, 8];
+export const productionRange = (item: { stoneGroup: string }) => productionWeeks(item).join("–") + " weeks";
+
 // Metal options offered on the rings.
 export const RING_METALS = ["14k Yellow Gold", "14k White Gold", "14k Rose Gold", "Platinum"];
 
@@ -419,6 +424,17 @@ const ISABELLE_STACK_PRICES: Record<string, Record<string, number>> = Object.fro
   Object.keys(ISABELLE_BANDS).map((m) => [m, Object.fromEntries(CARATS.map((c) => [c, THREE_STONE_RING_PRICES_PLUS_100_9K[m][c] + ISABELLE_BANDS[m]]))]),
 );
 const ISABELLE_STACK_SALE_USD_OFF = THREE_STONE_RING_SALE_USD_OFF + 150 + 150;
+// Princess Kite Couple Ring Set (user, 2026-12-15, from their photos): the women's brushed princess kite ring
+// (solitaire-style pricing with the 9K rule: 1 ct $999 in 9K, $1,199 in 14K, $1,399 in 18K, +$100 per 0.5 ct) and
+// the men's brushed baguette band ($699 / $899 / $1,099). Both prices are assumptions — to be confirmed. The set
+// takes the two fixed discounts off together ($250 + $150).
+const COUPLE_RING_PRICES_9K = nineKaratCaratPrices(999);
+const COUPLE_BAND_PRICES: Record<string, number> = { "9k Yellow Gold": 699, "14k Yellow Gold": 899, "18k Yellow Gold": 1099 };
+const COUPLE_SET_PRICES: Record<string, Record<string, number>> = Object.fromEntries(
+  Object.keys(COUPLE_BAND_PRICES).map((m) => [m, Object.fromEntries(CARATS.map((c) => [c, COUPLE_RING_PRICES_9K[m][c] + COUPLE_BAND_PRICES[m]]))]),
+);
+const COUPLE_RING_SALE_USD_OFF = 250;
+const COUPLE_SET_SALE_USD_OFF = COUPLE_RING_SALE_USD_OFF + 150;
 const threeStoneRingDetails = (shape: string, sides: string) => [
   "Made in your choice of 14K or 18K gold",
   `One lab-grown center diamond, ${shape.toLowerCase()} shape, from 1 ct`,
@@ -475,20 +491,21 @@ const OVAL_SOLITAIRE_METAL_IMAGES = Object.fromEntries(
 ) as Record<string, GalleryImage[]>;
 
 // Moissanite option on the oval solitaire (user, 2026-12-11): centre stone 1 / 2 / 3 / 4.5 / 5 ct, ring sizes
-// US 5–9 (the size does not change the price). Sale prices $39 / $49 / $59 / $74 / $79 (1 ct, then $10 per
-// extra carat); the list prices are $20 more, taken off again as a fixed $20 (saleUsdOff). Metal: 925 sterling
+// US 5–9 (the size does not change the price). Sale prices $49 / $59 / $69 / $84 / $89 (1 ct, then $10 per
+// extra carat; the user raised every price by $10 on 2026-12-15); the list prices are $20 more, taken off again as
+// a fixed $20 (saleUsdOff). Metal: 925 sterling
 // silver plated in 18K yellow or white gold [assumed from the other moissanite rings — to be confirmed]; the
 // photos are the diamond ring's (same design), minus its video until a moissanite video is added.
 const MOISSANITE_SOLITAIRE_CARATS = ["1ct", "2ct", "3ct", "4.5ct", "5ct"];
 const MOISSANITE_SOLITAIRE_PRICES: Record<string, number> = Object.fromEntries(
-  MOISSANITE_SOLITAIRE_CARATS.map((c) => [c, 39 + 20 + Math.round((parseFloat(c) - 1) * 10)]),
+  MOISSANITE_SOLITAIRE_CARATS.map((c) => [c, 49 + 20 + Math.round((parseFloat(c) - 1) * 10)]),
 );
 const MOISSANITE_SOLITAIRE_SIZES = ["US 5", "US 6", "US 7", "US 8", "US 9"];
 const OVAL_MOISSANITE_OPTION: StoneOption = {
   name: "Moissanite",
   overrides: {
     name: "Oval Solitaire Moissanite Ring",
-    price: MOISSANITE_SOLITAIRE_PRICES["1ct"], // lowest option — shown as "From $39" during the sale
+    price: MOISSANITE_SOLITAIRE_PRICES["1ct"], // lowest option — shown as "From $49" during the sale
     stone: "Oval moissanite solitaire in four claws, in 925 sterling silver plated in 18K yellow or white gold. Lab-grown moissanite, from 1 ct to 5 ct.",
     stoneGroup: "Moissanite",
     metals: ["18k Yellow Gold over Sterling Silver", "18k White Gold over Sterling Silver"],
@@ -3680,8 +3697,8 @@ const catalogItems: CatalogItem[] = [
     // (less colour cast, more contrast and facet sharpness inside a feathered mask); nothing else was touched.
     slug: "pear-moissanite-wave-ring-set",
     name: "Pear Moissanite Wave Ring Set",
-    price: 169, // list price for the set, either plating; the sale price is exactly $129 (user, 2026-12-10)
-    saleUsdOff: 40, // fixed $40 off, so the set shows as $129 (the list price of $169 is an assumption, about 25% off)
+    price: 169, // list price for the set, either plating; the sale price is exactly $119 (user, 2026-12-16; was $109, before that $129)
+    saleUsdOff: 50, // sale price $119 (user, 2026-12-16)
     type: "Rings",
     ringStyle: "Statement",
     shape: "Pear",
@@ -4482,6 +4499,368 @@ const catalogItems: CatalogItem[] = [
     materials: ["9K, 14K or 18K yellow gold", "Lab-grown diamonds"],
     rank: 124,
     addedRank: -123,
+  },
+  {
+    // PRODUCT 126 — oval moissanite halo ring (user, 2026-12-15, supplier photo): 5x7 mm oval moissanite (1 ct) in
+    // four claws inside a halo, a two-stone halo cluster on each shoulder, split pavé shank. The supplier marks the
+    // accent stones as cubic zirconia (锆石). 925 sterling silver; only the white plating shown in the reference.
+    // SKU shot (also first in the gallery) + on-hand shot (the detail shot was dropped, user 2026-12-15). Sold at $59 (user, 2026-12-15),
+    // shown against a list price of $79 (fixed $20 off).
+    slug: "oval-halo-moissanite-ring",
+    name: "Oval Halo Moissanite Ring",
+    price: 79,
+    saleUsdOff: 20,
+    type: "Rings",
+    ringStyle: "Halo",
+    shape: "Oval",
+    stone: "A 1 ct (5x7 mm) oval lab-grown moissanite in four claws, framed by a halo of small round accent stones, with a two-stone halo cluster on each shoulder and a split pavé shank. 925 sterling silver plated in 18K white gold.",
+    stoneGroup: "Moissanite",
+    metal: "Sterling Silver",
+    metals: ["18k White Gold over Sterling Silver"],
+    defaultMetal: "18k White Gold over Sterling Silver",
+    sizes: MOISSANITE_SOLITAIRE_SIZES,
+    images: [
+      { src: "/images/catalog/oval-halo-moissanite-ring/01-sku.webp", kind: "sku" },
+      { src: "/images/catalog/oval-halo-moissanite-ring/01-sku.webp", kind: "detail" },
+      { src: "/images/catalog/oval-halo-moissanite-ring/05-on-hand-v2.webp", kind: "on-body" }, // natural phone close-up by a window, after the user's pose reference (2026-12-15)
+    ],
+    details: [
+      "Center stone: oval lab-grown moissanite, 5x7 mm, approx. 1 ct",
+      "Halo of small round accent stones, with a two-stone halo cluster on each shoulder",
+      "Split shank pavé-set with small round accent stones",
+      "Accent stones: cubic zirconia",
+      "Material: 925 sterling silver, plated in 18K white gold",
+      "Weight: approx. 2.4 g",
+      "Ring sizes: US 5 to 9",
+    ],
+    materials: ["925 sterling silver, 18K white gold plated", "Lab-grown moissanite", "Cubic zirconia accents"],
+    rank: 125,
+    addedRank: -124,
+  },
+  // ---- Princess Kite Couple Ring Set (user, 2026-12-15, from their photos of the real pair) ----
+  // A women's ring and a men's band in brushed yellow gold with milgrain edges, sold together as a set (data/stacks.ts,
+  // the stack configurator) and each on its own. Yellow gold only, as in the photos. The on-hand photos are the
+  // user's own, cleaned up (app UI and watermark cropped out, lightly sharpened); the set and both rings share them.
+  {
+    // PRODUCT 127 — the women's ring: a small princess-cut diamond set kite-style on its point, on a flat band of
+    // constant width with a fine diagonal satin finish and milgrain edges all the way round (user's photos).
+    slug: "princess-kite-brushed-diamond-ring",
+    name: "Princess Kite Brushed Diamond Ring",
+    price: COUPLE_RING_PRICES_9K["9k Yellow Gold"]["1ct"], // lowest option
+    type: "Rings",
+    ringStyle: "Solitaire",
+    band: "Plain Band",
+    collections: ["engagement-bridal"],
+    shape: "Princess",
+    stone: "A princess-cut lab-grown diamond set kite-style on its point in four claws, on a flat band of even width engraved with fine diagonal lines and edged with milgrain all the way round, the band narrowing to a point where it meets the stone. Lab-grown diamond, from 1 ct. Worn on its own or with the Brushed Baguette Diamond Band as a couple's set.",
+    stoneGroup: "Diamond",
+    metals: YELLOW_GOLD_9K_METALS,
+    metalCaratPrices: COUPLE_RING_PRICES_9K,
+    saleUsdOff: COUPLE_RING_SALE_USD_OFF,
+    defaultMetal: "9k Yellow Gold",
+    sizes: RING_SIZES,
+    carats: CARATS,
+    images: [
+      { src: "/images/catalog/princess-kite-brushed-diamond-ring/01-sku.webp", kind: "sku" },
+      { src: "/images/catalog/princess-kite-brushed-diamond-ring/01-sku.webp", kind: "detail" },
+      { src: "/images/stacks/princess-kite-couple/05-on-hand-1.webp", kind: "on-body" },
+      { src: "/images/stacks/princess-kite-couple/05-on-hand-3.webp", kind: "on-body" },
+    ],
+    details: [
+      "Princess-cut lab-grown diamond set kite-style on its point, in four claws",
+      "Flat band of even width engraved with fine diagonal lines, narrowing to a point at the stone",
+      "Milgrain edges all the way round",
+      "Part of the Princess Kite Couple Ring Set, with the Brushed Baguette Diamond Band",
+      "Prices may vary with the current gold price and ring size.",
+    ],
+    materials: ["9K, 14K or 18K yellow gold", "Lab-grown diamonds"],
+    rank: 126,
+    addedRank: -124,
+  },
+  {
+    // PRODUCT 128 — the men's band: a 3 mm flat band in brushed satin gold with milgrain edges and one baguette
+    // diamond set flush, standing vertically across the band (as in the user's photos).
+    slug: "brushed-baguette-diamond-band",
+    name: "Brushed Baguette Diamond Band",
+    price: 699, // 9K, the lowest option
+    metalPrices: COUPLE_BAND_PRICES,
+    saleUsdOff: 150,
+    type: "Rings",
+    ringStyle: "Statement",
+    band: "Plain Band",
+    collections: ["engagement-bridal"],
+    stone: "A 3 mm flat band in brushed satin gold, edged with milgrain on both sides, with a single baguette-cut lab-grown diamond set flush at the front, standing vertically across the band. Worn on its own or with the Princess Kite Brushed Diamond Ring as a couple's set.",
+    stoneGroup: "Diamond",
+    metals: YELLOW_GOLD_9K_METALS,
+    defaultMetal: "9k Yellow Gold",
+    sizes: RING_SIZES,
+    images: [
+      { src: "/images/catalog/brushed-baguette-diamond-band/01-sku.webp", kind: "sku" },
+      { src: "/images/catalog/brushed-baguette-diamond-band/01-sku.webp", kind: "detail" },
+      { src: "/images/stacks/princess-kite-couple/05-on-hand-2.webp", kind: "on-body" },
+      { src: "/images/stacks/princess-kite-couple/05-on-hand-3.webp", kind: "on-body" },
+    ],
+    details: [
+      "Flat 3 mm band in brushed satin gold with milgrain edges",
+      "One baguette-cut lab-grown diamond, set flush and standing vertically across the band",
+      "Part of the Princess Kite Couple Ring Set, with the Princess Kite Brushed Diamond Ring",
+      "Prices may vary with the current gold price and ring size.",
+    ],
+    materials: ["9K, 14K or 18K yellow gold", "Lab-grown diamonds"],
+    rank: 127,
+    addedRank: -125,
+  },
+  {
+    // PRODUCT 129 — the Princess Kite Couple Ring Set: the two rings above sold as one set. Its page shows the
+    // stack configurator (StackSet), so each ring goes into the bag as its own line; the prices here are the sums.
+    slug: "princess-kite-couple-ring-set",
+    name: "Princess Kite Couple Ring Set",
+    stack: "princess-kite-couple",
+    price: COUPLE_SET_PRICES["9k Yellow Gold"]["1ct"],
+    type: "Rings",
+    collections: ["engagement-bridal"],
+    shape: "Princess",
+    stone: "A matching pair in textured yellow gold with milgrain edges: the Princess Kite Brushed Diamond Ring (princess-cut lab-grown diamond set on its point, from 1 ct) and the Brushed Baguette Diamond Band (one baguette-cut lab-grown diamond). Each ring is also sold on its own.",
+    stoneGroup: "Diamond",
+    metals: YELLOW_GOLD_9K_METALS,
+    metalCaratPrices: COUPLE_SET_PRICES,
+    saleUsdOff: COUPLE_SET_SALE_USD_OFF,
+    defaultMetal: "9k Yellow Gold",
+    sizes: RING_SIZES,
+    carats: CARATS,
+    images: [
+      { src: "/images/stacks/princess-kite-couple/01-sku.webp", kind: "sku" },
+      { src: "/images/stacks/princess-kite-couple/01-sku.webp", kind: "detail" },
+      { src: "/images/stacks/princess-kite-couple/05-on-hand-3.webp", kind: "on-body" },
+      { src: "/images/stacks/princess-kite-couple/05-on-hand-2.webp", kind: "on-body" },
+      { src: "/images/stacks/princess-kite-couple/05-on-hand-1.webp", kind: "on-body" },
+    ],
+    details: [
+      "Two rings: Princess Kite Brushed Diamond Ring and Brushed Baguette Diamond Band",
+      "Brushed satin yellow gold with milgrain edges on both",
+      "Centre stone of the ring: princess-cut lab-grown diamond, from 1 ct",
+      "Both rings made in the same metal; open a ring to choose it differently",
+      "Each ring can be bought on its own",
+      "Prices may vary with the current gold price and ring size.",
+    ],
+    materials: ["9K, 14K or 18K yellow gold", "Lab-grown diamonds"],
+    rank: 128,
+    addedRank: -126,
+  },
+  {
+    // PRODUCT 130 — three-row pavé moissanite band (user, 2026-12-15, supplier photo): a half-eternity band with a
+    // centre row of 11 round 2 mm moissanites between two rows of 1 mm stones (44), 0.55 ct in all, plain polished
+    // back. 925 sterling silver; only the yellow plating shown in the reference, gold matched to the supplier
+    // photo. SKU shot (also first in the gallery) + a natural phone-style on-hand shot. Sold at $59 (user,
+    // 2026-12-15), shown against a list price of $79 (fixed $20 off). Kept off /bands, which is
+    // the lab-grown diamond wedding bands page.
+    slug: "three-row-pave-moissanite-band",
+    name: "Three-Row Pavé Moissanite Band",
+    price: 79,
+    saleUsdOff: 20,
+    type: "Rings",
+    ringStyle: "Pavé",
+    band: "Pavé Band",
+    shape: "Round",
+    stone: "A half-eternity band set with a centre row of 11 round 2 mm lab-grown moissanites between two rows of tiny 1 mm stones, 0.55 ct in all, with a plain polished back. 925 sterling silver plated in 18K yellow gold.",
+    stoneGroup: "Moissanite",
+    metal: "Sterling Silver",
+    metals: ["18k Yellow Gold over Sterling Silver"],
+    defaultMetal: "18k Yellow Gold over Sterling Silver",
+    sizes: MOISSANITE_SOLITAIRE_SIZES,
+    images: [
+      { src: "/images/catalog/three-row-pave-moissanite-band/01-sku.webp", kind: "sku" },
+      { src: "/images/catalog/three-row-pave-moissanite-band/01-sku.webp", kind: "detail" },
+      { src: "/images/catalog/three-row-pave-moissanite-band/05-on-hand.webp", kind: "on-body" },
+    ],
+    details: [
+      "Stones: round lab-grown moissanite, 55 in all",
+      "Centre row: 11 stones, 2.0 mm",
+      "Side rows: 44 stones, 1.0 mm",
+      "Total stone weight: approx. 0.55 ct",
+      "Half-eternity design, with a plain polished back for comfort",
+      "Material: 925 sterling silver, plated in 18K yellow gold",
+      "Weight: approx. 2.8 g",
+      "Ring sizes: US 5 to 9",
+    ],
+    materials: ["925 sterling silver, 18K yellow gold plated", "Lab-grown moissanite"],
+    rank: 129,
+    addedRank: -127,
+  },
+  {
+    // PRODUCT 131 — marquise moissanite bypass ring set (user, 2026-12-15, supplier photo): a 7x14 mm marquise
+    // moissanite (3 ct) set north-south in four claws on a bypass band with one pavé arm, sold with the curved
+    // contour band that nests under it. The supplier marks the small stones as cubic zirconia (锆石). 925 sterling
+    // silver; only the yellow plating shown, gold matched to the supplier photo. SKU + natural on-hand shot. The SKU's
+    // v3 (user, 2026-12-15): the marquise stands straight north-south (vertical when the ring is upright), no
+    // rainbow fire patch; on-hand shows no metal directly under the stone.
+    // Price assumed — to be confirmed: list $99, sold at a fixed $20 off ($79).
+    slug: "marquise-bypass-moissanite-ring-set",
+    name: "Marquise Bypass Moissanite Ring Set",
+    price: 99,
+    saleUsdOff: 20,
+    type: "Rings",
+    ringStyle: "Statement",
+    shape: "Marquise",
+    stone: "A 3 ct (7x14 mm) marquise lab-grown moissanite set north-south in four claws on a sweeping bypass band, one arm pavé-set, worn with a matching curved contour band with a pavé tip that nests around the stone. Sold as a set of two rings, in 925 sterling silver plated in 18K yellow gold.",
+    stoneGroup: "Moissanite",
+    metal: "Sterling Silver",
+    metals: ["18k Yellow Gold over Sterling Silver"],
+    defaultMetal: "18k Yellow Gold over Sterling Silver",
+    sizes: MOISSANITE_SOLITAIRE_SIZES,
+    images: [
+      { src: "/images/catalog/marquise-bypass-moissanite-ring-set/01-sku-v3.webp", kind: "sku" },
+      { src: "/images/catalog/marquise-bypass-moissanite-ring-set/01-sku-v3.webp", kind: "detail" },
+      { src: "/images/catalog/marquise-bypass-moissanite-ring-set/05-on-hand-v3.webp", kind: "on-body" }, // v3: candid knee pose, legs covered, no metal under the stone (user, 2026-12-15)
+    ],
+    details: [
+      "Sold as a set of two rings: the marquise bypass ring and the curved contour band",
+      "Center stone: marquise lab-grown moissanite, 7x14 mm, approx. 3 ct",
+      "Accent stones: cubic zirconia",
+      "Material: 925 sterling silver, plated in 18K yellow gold",
+      "Weight: approx. 3.8 g",
+      "Both rings come in the same size; ring sizes US 5 to 9",
+    ],
+    materials: ["925 sterling silver, 18K yellow gold plated", "Lab-grown moissanite", "Cubic zirconia accents"],
+    rank: 130,
+    addedRank: -128,
+  },
+  {
+    // PRODUCT 132 — criss-cross pavé moissanite ring (user, 2026-12-15, supplier photo): two slim pavé bands crossing
+    // in an open X, 51 round 1 mm moissanites (0.26 ct). Yellow plating only, gold matched to the supplier photo.
+    // SKU shot only (the on-hand shot was dropped, user 2026-12-15). Price assumed like the other moissanite
+    // rings — to be confirmed: list $79, $59.
+    slug: "criss-cross-pave-moissanite-ring",
+    name: "Criss-Cross Pavé Moissanite Ring",
+    price: 79,
+    saleUsdOff: 30, // sale price $49 (user, 2026-12-15),
+    type: "Rings",
+    ringStyle: "Statement",
+    shape: "Round",
+    stone: "Two slim bands that cross in an open X across the finger, pavé-set with 51 round 1 mm lab-grown moissanites, 0.26 ct in all. 925 sterling silver plated in 18K yellow gold.",
+    stoneGroup: "Moissanite",
+    metal: "Sterling Silver",
+    metals: ["18k Yellow Gold over Sterling Silver"],
+    defaultMetal: "18k Yellow Gold over Sterling Silver",
+    sizes: MOISSANITE_SOLITAIRE_SIZES,
+    images: [
+      { src: "/images/catalog/criss-cross-pave-moissanite-ring/01-sku.webp", kind: "sku" },
+      { src: "/images/catalog/criss-cross-pave-moissanite-ring/01-sku.webp", kind: "detail" },
+      { src: "/images/catalog/criss-cross-pave-moissanite-ring/05-on-hand-stack.webp", kind: "on-body" }, // stacked with the Marquise Bypass set, candy-cane Christmas pose (user, 2026-12-15)
+    ],
+    details: [
+      "Stones: 51 round lab-grown moissanites, 1.0 mm",
+      "Total stone weight: approx. 0.26 ct",
+      "Material: 925 sterling silver, plated in 18K yellow gold",
+      "Weight: approx. 2.9 g",
+      "Ring sizes: US 5 to 9",
+    ],
+    materials: ["925 sterling silver, 18K yellow gold plated", "Lab-grown moissanite"],
+    rank: 131,
+    addedRank: -129,
+  },
+  {
+    // PRODUCT 133 — cushion moissanite vine ring set (user, 2026-12-15, supplier photo): a cushion-cut moissanite
+    // solitaire on a twisting leaf-vine band with tiny side stones, sold with the matching vine band; all stones
+    // moissanite (全莫桑). Rose plating only, as in the supplier photo; the SKU's rose gold was shifted to the site's
+    // rose gold (hue ≈ 20.5°, sat ≈ 0.32, user 2026-12-15: it looked off). SKU + natural on-hand shot. The supplier gave
+    // no spec sheet; the user set the center stone at 2.5 ct (2026-12-15). Plating options to be confirmed. List $99, sale $89 (user, 2026-12-15).
+    slug: "cushion-vine-moissanite-ring-set",
+    name: "Cushion Vine Moissanite Ring Set",
+    price: 99,
+    saleUsdOff: 10, // sale price $89 (user, 2026-12-15)
+    type: "Rings",
+    ringStyle: "Statement",
+    shape: "Cushion",
+    stone: "A 2.5 ct cushion-cut lab-grown moissanite in four claws on a slim twisting vine band with little leaves and tiny side stones, worn with a matching leaf-vine band set with tiny moissanites. Sold as a set of two rings, in 925 sterling silver plated in 18K rose gold.",
+    stoneGroup: "Moissanite",
+    metal: "Sterling Silver",
+    metals: ["18k Rose Gold over Sterling Silver"],
+    defaultMetal: "18k Rose Gold over Sterling Silver",
+    sizes: MOISSANITE_SOLITAIRE_SIZES,
+    images: [
+      { src: "/images/catalog/cushion-vine-moissanite-ring-set/01-sku.webp", kind: "sku" },
+      { src: "/images/catalog/cushion-vine-moissanite-ring-set/01-sku.webp", kind: "detail" },
+      { src: "/images/catalog/cushion-vine-moissanite-ring-set/05-on-hand.webp", kind: "on-body" },
+    ],
+    details: [
+      "Sold as a set of two rings: the cushion solitaire and the leaf-vine band",
+      "All stones: lab-grown moissanite",
+      "Center stone: cushion-cut lab-grown moissanite, 2.5 ct",
+      "Material: 925 sterling silver, plated in 18K rose gold",
+      "Both rings come in the same size; ring sizes US 5 to 9",
+    ],
+    materials: ["925 sterling silver, 18K rose gold plated", "Lab-grown moissanite"],
+    rank: 132,
+    addedRank: -130,
+  },
+  // ---- Three rings from the user's videos 207 / 239 / 252 (2026-12-15), SKUs approved by the user ----
+  {
+    // PRODUCT 133 — two-tone sixteen-stone eternity band (video 207): white gold band with edge rails, pairs of
+    // big round diamonds between chunky yellow gold X's that wrap round the band. Price is an assumption.
+    slug: "sixteen-stone-x-diamond-eternity-band",
+    name: "Sixteen-Stone X Diamond Eternity Band",
+    // Sale $999 is the 9K option; 14K is $300 more and 18K $500 more (user, 2026-12-15). $200 off each.
+    price: 1199, // 9K, the lowest option
+    metalPrices: { "9k White Gold": 1199, "14k White Gold": 1499, "18k White Gold": 1699 },
+    saleUsdOff: 200,
+    type: "Rings",
+    ringStyle: "Statement",
+    band: "Plain Band",
+    collections: ["engagement-bridal"],
+    shape: "Round",
+    stone: "A full eternity band in white gold with a polished rail along each edge: eight pairs of round brilliant lab-grown diamonds, sixteen stones in all, divided by eight yellow gold X's that wrap right round the band.",
+    stoneGroup: "Diamond",
+    metals: ["9k White Gold", "14k White Gold", "18k White Gold"],
+    defaultMetal: "9k White Gold",
+    sizes: RING_SIZES,
+    images: [
+      { src: "/images/catalog/sixteen-stone-x-diamond-eternity-band/01-sku.webp", kind: "sku" },
+      { src: "/images/catalog/sixteen-stone-x-diamond-eternity-band/01-sku.webp", kind: "detail" },
+      ringVideo("sixteen-stone-x-diamond-eternity-band", "", { x: 0.5, y: 0.36 }), // the user's video of the real ring
+    ],
+    details: [
+      "Sixteen round brilliant lab-grown diamonds, set in pairs between the X's",
+      "Eight yellow gold X's wrapping round a white gold band with polished edge rails",
+      "Full eternity: diamonds all the way round",
+      "Prices may vary with the current gold price and ring size.",
+    ],
+    materials: ["9K, 14K or 18K white gold with yellow gold X's", "Lab-grown diamonds"],
+    rank: 133,
+    addedRank: -297,
+  },
+  {
+    // PRODUCT 134 — rainbow sapphire half-eternity band (video 239): marquise sapphires east-west with a pair of tiny
+    // diamonds between each (user, 2026-12-16: the stones are marquise, not oval; renamed and re-slugged). Price follows the sapphire blossom band — an assumption.
+    slug: "rainbow-sapphire-marquise-band",
+    name: "Rainbow Sapphire Marquise Band",
+    price: 899, // 9K, the lowest option
+    metalPrices: { "9k Yellow Gold": 899, "14k Yellow Gold": 1099, "18k Yellow Gold": 1299 }, // [to be confirmed]
+    saleUsdOff: 200,
+    type: "Rings",
+    ringStyle: "Statement",
+    band: "Plain Band",
+    collections: ["engagement-bridal"],
+    stone: "A half-eternity band set along the top with six marquise-cut sapphires in a rainbow of colours, pink, yellow, teal, red-pink, green and soft pink, each set east-west in claws, with a pair of tiny round lab-grown diamonds between every two stones.",
+    stoneGroup: "Sapphire",
+    metals: YELLOW_GOLD_9K_METALS,
+    defaultMetal: "9k Yellow Gold",
+    sizes: RING_SIZES,
+    images: [
+      { src: "/images/catalog/rainbow-sapphire-marquise-band/01-sku.webp", kind: "sku" },
+      { src: "/images/catalog/rainbow-sapphire-marquise-band/01-sku.webp", kind: "detail" },
+      ringVideo("rainbow-sapphire-marquise-band", "", { x: 0.5, y: 0.36 }), // the user's video of the real ring
+    ],
+    details: [
+      "Six marquise-cut sapphires in a rainbow of colours, set east-west",
+      "A pair of tiny round lab-grown diamonds between every two sapphires",
+      "Stones along the top half; plain polished band at the back",
+      "Colour may vary slightly from stone to stone.",
+      "Prices may vary with the current gold price and ring size.",
+    ],
+    materials: ["9K, 14K or 18K yellow gold", "Multicolour sapphires", "Lab-grown diamonds"],
+    rank: 134,
+    addedRank: -296,
   },
 ];
 

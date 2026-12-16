@@ -48,6 +48,7 @@ export const metadata: Metadata = {
     "angel wing necklace",
     "colored diamond jewelry",
     "14k gold diamond jewelry",
+    "9k gold diamond jewelry",
     "custom fine jewelry",
     "made to order jewelry",
   ],

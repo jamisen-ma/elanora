@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useCart } from "@/context/CartContext";
-import { CARAT_LEAD_TIME, DEFAULT_GRADE, diamondGrade, formatUSD, gradeSpec, gradeSurcharge, gradeableCarats, optionPrice, withStone, type CatalogItem } from "@/data/catalog";
+import { CARAT_LEAD_TIME, DEFAULT_GRADE, diamondGrade, formatUSD, gradeSpec, gradeSurcharge, gradeableCarats, optionPrice, productionWeeks, withStone, type CatalogItem } from "@/data/catalog";
 import { percentOffFor, salePrice, type Discount } from "@/data/promo";
 import { useMetal } from "./MetalContext";
 import ShapeSelector, { type ShapeOption } from "./ShapeSelector";
@@ -391,8 +391,8 @@ export default function ProductPurchase({ item: base, shapes = [] }: { item: Cat
             ? `Add to Bag — ${formatUSD(offer(unitPrice, percentOffFor(item, carat)) + offer(chain.price, percentOffFor(item)))}`
             : "Add to Bag"}
       </button>
-      {/* carat choices without their own prices carry the longer lead time (CARAT_LEAD_TIME) */}
-      <ShipEstimate weeks={hasCarats && !caratPriced ? [8, 10] : [2, 8]} />
+      {/* carat choices without their own prices carry the longer lead time (CARAT_LEAD_TIME); moissanite pieces 1–2 weeks */}
+      <ShipEstimate weeks={hasCarats && !caratPriced ? [8, 10] : productionWeeks(item)} />
       {item.price === null && <p className="mt-1 text-[14px] text-[#86868b]">[Add to bag turns on once the price is set.]</p>}
         </>
       )}

@@ -43,12 +43,12 @@ export function GET() {
 
   const body = `# ${SITE_NAME}
 
-> ${SITE_NAME} is an online fine jewelry store selling lab-grown diamond and moissanite jewelry — engagement rings, wedding bands, necklaces, earrings and tennis bracelets — in solid 14K and 18K gold and platinum. Every piece is made to order. Website: ${absoluteUrl("/")}
+> ${SITE_NAME} is an online fine jewelry store selling lab-grown diamond and moissanite jewelry — engagement rings, wedding bands, necklaces, earrings and tennis bracelets — in solid 9K, 14K and 18K gold and platinum. Every piece is made to order. Website: ${absoluteUrl("/")}
 
 ## Key facts
 
 - Stones: lab-grown diamonds, moissanite, and colored lab-grown diamonds in pink, yellow and blue. ${SALE_POLICY.certificate}
-- Metals: solid 14K and 18K yellow, white and rose gold; platinum for engagement ring settings; a few pieces in sterling silver.
+- Metals: solid 9K, 14K and 18K yellow, white and rose gold; platinum for engagement ring settings; a few pieces in sterling silver.
 - Made to order: ${SALE_POLICY.production}
 - Before shipping: ${SALE_POLICY.preview}
 - Shipping: ships to the United States, Canada, the United Kingdom and Australia. Standard shipping is $${STANDARD_SHIPPING_USD.toFixed(2)}; free for customers who join with their email.

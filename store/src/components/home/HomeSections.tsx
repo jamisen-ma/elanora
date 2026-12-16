@@ -138,17 +138,19 @@ export function CustomIdea() {
 
 // Casa Celeste-style window (user, 2026-12-12): the user's own 2×2 on-body mosaic on the left,
 // a cream text panel on the right. The mosaic is used as supplied; swap the file to change it.
+// Smaller mosaic (user, 2026-12-15, "图片再小一点"): 11/24 of the width and nearly square (11:12) from md up, instead
+// of half the width at 3:4 ("再大一点点" after a first cut to 5/12 and square).
 export function BrandAesthetic() {
   return (
     <section aria-labelledby="brand-aesthetic-heading" className="bg-[#f4f1ec] text-[#1d1d1f]">
-      <div className="grid md:grid-cols-2">
-        <div className="relative aspect-[4/5] w-full overflow-hidden md:aspect-[3/4]">
+      <div className="grid md:grid-cols-[11fr_13fr]">
+        <div className="relative aspect-[4/5] w-full overflow-hidden md:aspect-[11/12]">
           <Image
             src="/images/home/aesthetic/mosaic.webp"
             alt="Four close-ups of Wells Diamonds jewelry worn in natural light: stacked tennis bracelets and a pear ring, a tennis necklace with a pavé pendant, two oval diamond studs on an ear, and a marquise diamond ring"
             fill
             unoptimized
-            sizes="(max-width: 767px) 100vw, 50vw"
+            sizes="(max-width: 767px) 100vw, 46vw"
             className="object-cover"
           />
         </div>
@@ -242,10 +244,10 @@ export function Gemstones() {
   );
 }
 
-/* ---------- 02 — Most Loved (second screen, right under the hero) ---------- */
+/* ---------- 02 — The Classics (second screen, right under the hero; was Most Loved until 2026-12-15) ---------- */
 
-// The products and their order come from src/data/signaturePieces.ts (changed from TikTok
-// results); any number of pieces works. It is a sideways-scrolling row of cards at every width:
+// The products and their order come from src/data/signaturePieces.ts (the classic staples);
+// any number of pieces works. It is a sideways-scrolling row of cards at every width:
 // about 4½ on desktop, 2½ on phones (user, 2026-12-12: one row, two and a half cards per screen).
 // On phones (user, 2026-12-11, after a Casa Celeste reference) the title, one line and a
 // "Shop the collection" link sit centred under the hero, above the row.
@@ -267,9 +269,9 @@ export function SignaturePieces() {
         <div className="flex flex-col items-center text-center sm:flex-row sm:items-end sm:justify-between sm:gap-6 sm:text-left">
           <div>
             <h2 id="signature-heading" className={`${serif.className} text-[1.9rem] uppercase leading-none tracking-[0.12em] sm:text-[2.4rem]`}>
-              Most Loved
+              The Classics
             </h2>
-            <p className="mt-3 text-[15px] text-[#6e6e73]">Everyone’s favorites, right now.</p>
+            <p className="mt-3 text-[15px] text-[#6e6e73]">Timeless pieces, made to order.</p>
           </div>
           {/* Phones: an underlined text link under the line; sm+: the boxed button on the right. */}
           <Link
@@ -287,7 +289,7 @@ export function SignaturePieces() {
         </div>
 
         <div className="mt-8 sm:mt-10">
-          <ProductCarousel label="Most loved pieces">
+          <ProductCarousel label="Classic pieces">
             {items.map((p, i) => card(p, i, "(max-width: 640px) 40vw, (max-width: 1024px) 38vw, 22vw"))}
           </ProductCarousel>
         </div>

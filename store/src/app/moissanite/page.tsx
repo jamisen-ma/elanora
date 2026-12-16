@@ -27,7 +27,7 @@ export default function MoissanitePage() {
       banner={{
         title: "Moissanite",
         subline: "The same fire and sparkle as diamond, at a fraction of the price.",
-        photo: { src: "/images/shop/banner/tennis-layers.webp", alt: "Three layered tennis necklaces worn with a white satin slip dress" },
+        photo: { src: "/images/shop/banner/moissanite-champagne.webp", alt: "A woman in a black strapless dress and white fur stole wearing a diamond necklace, holding a glass of champagne" },
         tiles: [
           { type: "Rings", image: "/images/shop/tiles/moissanite-rings.webp" },
           { type: "Necklaces", image: "/images/shop/tiles/moissanite-necklaces.webp" },

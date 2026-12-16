@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Cormorant_Garamond } from "next/font/google";
-import { catalog, getCatalogItem, productHref, shapeVariants } from "@/data/catalog";
+import { catalog, getCatalogItem, productHref, shapeVariants, productionRange } from "@/data/catalog";
 import { STACKS_HREF, getStack, stackFor, stackProduct, stackRings } from "@/data/stacks";
 import StackSet from "@/components/stacks/StackSet";
 import ProductGallery from "@/components/shop/ProductGallery";
@@ -75,13 +75,13 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       title: "Made to Order",
       // Shared by every product page (current and future). The IGI line is about diamonds, so pieces
       // with another stone (moissanite, pearl) leave it out.
-      body: <p>Every Wells Diamonds piece is made to order: we start making it after you order. {SALE_POLICY.production} {item.stoneGroup === "Diamond" ? `${SALE_POLICY.certificate} ` : ""}{SALE_POLICY.preview}</p>,
+      body: <p>Every Wells Diamonds piece is made to order: we start making it after you order. {SALE_POLICY.productionFor(productionRange(item))} {item.stoneGroup === "Diamond" ? `${SALE_POLICY.certificate} ` : ""}{SALE_POLICY.preview}</p>,
     },
     {
       title: "Shipping",
       body: (
         <p>
-          Ships with tracking once your piece is made (production time: 2–8 weeks), to the US, Canada, the UK and Australia.
+          Ships with tracking once your piece is made (production time: {productionRange(item)}), to the US, Canada, the UK and Australia.
           Free in the US when you join Wells Diamonds with your email at checkout; other countries are priced by destination.{" "}
           <Link href="/shipping-returns" className="underline underline-offset-4 hover:text-[#1d1d1f]">
             Shipping
@@ -136,8 +136,9 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       />
       <MetalProvider initial={item.defaultMetal ?? item.metals[0] ?? ""} options={item.metals}>
       <div className="grid grid-cols-1 gap-10 px-5 pb-28 pt-5 sm:px-8 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] lg:gap-16 lg:px-0 lg:pb-24 lg:pt-5 lg:pl-4">
-        {/* Gallery: two panels side by side on desktop, one on mobile */}
-        <div className="min-w-0 lg:pt-1">
+        {/* Gallery: two panels side by side on desktop, one on mobile. On desktop it sticks below the header
+            (sticky header is 4rem tall) while the details column scrolls, so the photos stay in view (user, 2026-12-15). */}
+        <div className="min-w-0 lg:sticky lg:top-[4.25rem] lg:self-start lg:pt-1">
           <ProductGallery item={item} />
         </div>
 
