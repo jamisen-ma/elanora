@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Cormorant_Garamond } from "next/font/google";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/about" },
   title: "Our Story",
   description:
     "Diamonds, on your own terms: why Wells Diamonds makes custom lab-grown diamond jewelry with transparent pricing, for the milestones and the ordinary days.",

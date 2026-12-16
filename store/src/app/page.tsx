@@ -7,9 +7,20 @@ import {
   TheEdit,
 } from "@/components/home/HomeSections";
 import CollectionStrip from "@/components/home/CollectionStrip";
+import type { Metadata } from "next";
+import { SHARE_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE } from "@/lib/site";
 
-export const metadata = {
+export const metadata: Metadata = {
   alternates: { canonical: "/" },
+  openGraph: {
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "en_US",
+    url: "/",
+    images: [SHARE_IMAGE],
+  },
 };
 
 export default function HomePage() {
@@ -25,7 +36,7 @@ export default function HomePage() {
         <div data-hero-frame data-hero-tone="light" className="relative aspect-[4/5] overflow-hidden bg-[#e7e5e2] lg:aspect-auto lg:h-[100svh]">
           {/* Campaign images, cross-fading in a loop (parallax on scroll). Below lg each slide
               carries its own headline over the photo, Graff-style. */}
-          <h1 className="sr-only">Modern Jewelry, Made for You</h1>
+          <h1 className="sr-only">Wells Diamonds: Lab-Grown Diamond Jewelry, Made to Order</h1>
           <HeroSlides
             fades={false}
             slides={[

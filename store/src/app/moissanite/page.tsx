@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import CategoryCollection from "@/components/shop/CategoryCollection";
 import { catalog, stoneVariantsOf } from "@/data/catalog";
+import { SHARE_IMAGE } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Moissanite Jewelry",
   description:
     "Shop Wells Diamonds moissanite jewelry: tennis necklaces, tennis bracelets, solitaire rings and ring sets with the same fire and sparkle as diamond, at a fraction of the price.",
   alternates: { canonical: "/moissanite" },
-  openGraph: { title: "Moissanite Jewelry | Wells Diamonds", description: "Shop Wells Diamonds moissanite jewelry: tennis necklaces, tennis bracelets, solitaire rings and ring sets with the same fire and sparkle as diamond, at a fraction of the price.", url: "/moissanite" },
+  openGraph: { title: "Moissanite Jewelry | Wells Diamonds", description: "Shop Wells Diamonds moissanite jewelry: tennis necklaces, tennis bracelets, solitaire rings and ring sets with the same fire and sparkle as diamond, at a fraction of the price.", url: "/moissanite", images: [SHARE_IMAGE] },
 };
 
 // Every piece sold in moissanite: the moissanite-only pieces plus the moissanite variant of each design

@@ -8,7 +8,17 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SiteChrome from "@/components/SiteChrome";
 import CustomAnalytics from "@/components/Analytics";
-import { SITE_NAME, SITE_URL } from "@/lib/site";
+import {
+  CONTACT_EMAIL,
+  INSTAGRAM_URL,
+  SHARE_IMAGE,
+  SHIP_COUNTRIES,
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_TITLE,
+  SITE_URL,
+  TIKTOK_URL,
+} from "@/lib/site";
 import "./globals.css";
 
 // Fallback body font where Optima isn't installed (Windows, Android).
@@ -17,11 +27,6 @@ const bodySans = Alegreya_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "700"],
 });
-
-const SITE_TITLE = "Wells Diamonds | Lab-Grown Diamond Jewelry, Made to Order";
-const SITE_DESCRIPTION =
-  "Lab-grown diamond necklaces, rings, earrings and tennis bracelets in 9K, 14K and 18K gold, made to order. " +
-  "Pink, yellow and blue diamonds, angel wing pendants and custom fine jewelry.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -47,31 +52,56 @@ export const metadata: Metadata = {
     "custom fine jewelry",
     "made to order jewelry",
   ],
+  // Only what every page shares: a page without its own `openGraph` inherits this, so a title or
+  // url here would make it present itself as the homepage. Link previews then use the page's own
+  // <title>, meta description and canonical. The homepage sets its title and url in app/page.tsx.
   openGraph: {
-    title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
     type: "website",
     siteName: SITE_NAME,
     locale: "en_US",
-    url: "/",
+    images: [SHARE_IMAGE],
   },
+  // No title or description here: pages without their own `twitter` inherit this, and X then
+  // uses each page's og:title and og:description instead of the homepage's.
   twitter: {
     card: "summary_large_image",
-    title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
+    images: [SHARE_IMAGE.url],
   },
 };
 
-// Brand and site details for search engines (Organization + WebSite structured data).
+// Brand and site details for search engines and AI assistants (OnlineStore + WebSite structured
+// data). The return policy matches SALE_POLICY: every piece is made to order, so no returns.
 const siteJsonLd = {
   "@context": "https://schema.org",
   "@graph": [
     {
-      "@type": "Organization",
+      "@type": "OnlineStore",
       "@id": `${SITE_URL}/#store`,
       name: SITE_NAME,
       url: SITE_URL,
       description: SITE_DESCRIPTION,
+      email: CONTACT_EMAIL,
+      sameAs: [INSTAGRAM_URL, TIKTOK_URL],
+      contactPoint: {
+        "@type": "ContactPoint",
+        contactType: "customer service",
+        email: CONTACT_EMAIL,
+        availableLanguage: "English",
+      },
+      areaServed: SHIP_COUNTRIES,
+      knowsAbout: [
+        "Lab-grown diamonds",
+        "Moissanite",
+        "Engagement rings",
+        "Fine jewelry",
+        "Custom jewelry",
+      ],
+      hasMerchantReturnPolicy: {
+        "@type": "MerchantReturnPolicy",
+        applicableCountry: SHIP_COUNTRIES,
+        returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+        merchantReturnLink: `${SITE_URL}/shipping-returns`,
+      },
     },
     {
       "@type": "WebSite",

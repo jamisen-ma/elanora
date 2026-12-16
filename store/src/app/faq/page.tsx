@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CUSTOM_POLICY, SALE_POLICY } from "@/data/customOrderPolicy";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/faq" },
   title: "FAQ",
   description:
     "Frequently asked questions about Wells Diamonds jewelry, orders, and shipping.",
