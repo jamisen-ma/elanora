@@ -7,7 +7,9 @@ import { formatPrice } from "@/data/products";
 import { useEffect, useState } from "react";
 import { trackEvent } from "@/components/Analytics";
 import SaleDiscountLine from "@/components/SaleDiscountLine";
-import { percentOffForLine, salePriceCents } from "@/data/promo";
+import { linePriceCents } from "@/data/setPricing";
+import CareLine from "@/components/CareLine";
+import { careLineId, isCareLine } from "@/data/wellsCare";
 
 // How this visitor found the shop (saved by the tracker), sent along so orders can be credited
 // to Instagram, Google, a campaign link, etc.
@@ -30,8 +32,13 @@ export default function CheckoutClient({ status }: { status: "success" | "cancel
   // list and passed to Stripe so the receipt goes to the same address.
   const [memberEmail, setMemberEmail] = useState("");
   const isMember = MEMBER_EMAIL.test(memberEmail.trim());
-  // Every line at its sale price (the server prices the order the same way).
-  const linePrice = (p: { price: number; id: string }) => salePriceCents(p.price, percentOffForLine(p.id));
+  // Every line at its list price, or its set price (the server prices the order the same way).
+  const lineIds = items.map((i) => i.product.id);
+  const linePrice = (p: { price: number; id: string }) => linePriceCents(p.id, p.price, lineIds);
+  // Jewelry lines only: a Wells Care+ line is shown under the piece it protects (CareLine).
+  const pieces = items.filter((i) => !isCareLine(i.product.id));
+  // The Care+ line protecting a piece, for its total under the piece's price.
+  const careFor = (id: string) => items.find((i) => i.product.id === careLineId(id));
   // After a paid order Stripe sends the customer back with ?success=true: empty the bag.
   useEffect(() => {
     if (status === "success") clearCart();
@@ -138,7 +145,7 @@ export default function CheckoutClient({ status }: { status: "success" | "cancel
             Order Summary
           </h2>
           <ul className="divide-y divide-cream-dark">
-            {items.map((item) => (
+            {pieces.map((item) => (
               <li key={item.product.id} className="flex gap-4 py-5">
                 <Link
                   href={`/shop/${item.product.slug}`}
@@ -189,9 +196,15 @@ export default function CheckoutClient({ status }: { status: "success" | "cancel
                       Remove
                     </button>
                   </div>
+                  <CareLine productId={item.product.id} priceCents={item.product.price} quantity={item.quantity} />
                 </div>
-                <p className="text-sm font-medium hidden sm:block whitespace-nowrap">
+                <p className="text-sm font-medium hidden sm:block whitespace-nowrap text-right">
                   {formatPrice(linePrice(item.product) * item.quantity)}
+                  {careFor(item.product.id) && (
+                    <span className="mt-1 block text-xs font-normal text-warm-gray">
+                      + {formatPrice(careFor(item.product.id)!.product.price * careFor(item.product.id)!.quantity)} Care+
+                    </span>
+                  )}
                 </p>
               </li>
             ))}

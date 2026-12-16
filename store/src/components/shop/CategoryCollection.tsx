@@ -1,6 +1,6 @@
 "use client";
 
-import { FromSalePrice } from "@/components/SalePrice";
+import { FromPrice } from "@/components/Price";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -439,7 +439,7 @@ function Tile({ item, priority, dense }: { item: CatalogItem; priority?: boolean
       />
       <div className="px-4 pb-5 pt-3 sm:px-5">
         <h3 className={`${productSerif.className} text-[15px] font-normal leading-snug tracking-[-0.01em] sm:text-[16px]`}>{item.name}</h3>
-        <p className="mt-1 text-[14px] text-[#6e6e73] [&>span]:justify-start"><FromSalePrice item={item} /></p>
+        <p className="mt-1 text-[14px] text-[#6e6e73] [&>span]:justify-start"><FromPrice item={item} /></p>
       </div>
     </Link>
   );

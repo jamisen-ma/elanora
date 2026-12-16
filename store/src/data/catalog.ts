@@ -78,6 +78,10 @@ export interface CatalogItem {
   // Personalised pieces sold by quote: the product page asks for the name to make and sends
   // a quote request instead of adding to the bag. Prices show as "Price on request".
   customName?: { maxLength: number };
+  // Pieces sold by quote because the price depends on the customer's choices (e.g. band width and
+  // ring size): `price` is null, prices show as "Price on request", and the product page sends a
+  // quote request with these questions, the metal and the size instead of adding to the bag.
+  quote?: { note?: string; fields: QuoteField[] };
   initials?: string[]; // letter options for initial pendants (Initial selector on the product page)
   ringStyle?: RingStyle; // rings only: style group for the Rings page tiles and the Ring Style filter
   band?: RingBand; // rings only: band style, for the Band filter and the band tiles on the Rings page
@@ -103,7 +107,8 @@ export interface CatalogItem {
   // three-stone pendant); turns on the Choose Your Diamond colour/clarity options (see DIAMOND_GRADES).
   centerCarat?: number;
   // Choose Your Diamond upgrades as a flat amount on the list price per grade step (Premium +1×,
-  // Flawless +2×) instead of the per-carat amounts in DIAMOND_GRADES (user, 2026-12-14: "+$100 per upgrade").
+  // Flawless +2×) instead of the per-carat amounts in DIAMOND_GRADES (user, 2026-12-14: "+$100 per upgrade"; every
+  // upgrade fee was halved on 2026-12-16).
   gradeStepUsd?: number;
   images: GalleryImage[]; // default (white-metal) images
   metalImages?: Record<string, GalleryImage[]>; // per-metal image sets; metals without one use `images`
@@ -111,14 +116,23 @@ export interface CatalogItem {
   materials: string[];
   rank: number; // default order
   addedRank: number; // "Newest" order
-  /** limited-time discount for this series instead of the sitewide 10% (see data/promo.ts) */
+  // The reduction baked into the piece's final prices (see finalPrices at the end of this file). Until 2026-12-16
+  // these were the limited-time sale's discounts off the list prices in the tables; the user then ended the sale and
+  // kept every price at its sale level, so the tables still read "list price + reduction" and the exported catalog
+  // carries the reduced figures. A piece with none of these fields sells at exactly the prices it lists.
+  /** percentage off every price of the piece (rounded down to whole dollars) */
   salePercentOff?: number;
-  /** limited-time discount for particular carat weights, e.g. { "5 ctw": 15 } (see data/promo.ts) */
+  /** percentage off for particular carat weights, e.g. { "5 ctw": 15 }, over salePercentOff */
   caratSalePercentOff?: Record<string, number>;
-  /** fixed dollars off every price of the piece instead of a percentage, so the sale price lands on an exact figure (see data/promo.ts) */
+  /** fixed dollars off every price of the piece instead of a percentage, so it lands on an exact figure */
   saleUsdOff?: number;
-  /** sold at its listed prices: no sitewide discount, no struck-through price (see data/promo.ts) */
+  /** no reduction at all (set-priced rings: list price alone, set price in the stack) */
   saleExempt?: boolean;
+  // Set pricing (the Aurelia stack, user 2026-12-16): the price of this ring when it is bought as part of its
+  // stack — the stack's main ring together with at least one of its bands, in one order. Same shape as
+  // metalPrices / metalCaratPrices. The list price (`price`, metalPrices…) is SET_MARKUP_PERCENT above it,
+  // and the ring is sold at that list price on its own (saleExempt). See data/setPricing.ts.
+  setPrices?: Record<string, number> | Record<string, Record<string, number>>;
   /** what one unit of the price buys, shown beside the price and in the bag, e.g. "single earring" */
   priceUnit?: string;
   hideInShop?: boolean; // left off the shop / category listings; the product page stays reachable via its Shape selector
@@ -135,6 +149,10 @@ export interface StoneOption {
   name: string; // "Lab-Grown Diamond" | "Moissanite"
   overrides: Partial<CatalogItem>;
 }
+
+export type QuoteField = { key: string; label: string; placeholder?: string; options?: string[]; optional?: boolean };
+/** Sold by quote: no price shown, no Add to Bag, no pay-over-time line. */
+export const priceOnRequest = (item: { customName?: unknown; quote?: unknown }) => !!item.customName || !!item.quote;
 
 // Centre-stone carat weights offered on the diamond rings; every one is made to order.
 export const CARATS = ["1ct", "1.5ct", "2ct", "2.5ct", "3ct", "3.5ct", "4ct", "4.5ct"];
@@ -303,9 +321,34 @@ const SOLITAIRE_RING_METALS = [
   "18k White Gold", "18k Yellow Gold", "18k Rose Gold",
 ];
 const solitaireRingCaratPrices = (base: number) => Object.fromEntries(CARATS.map((c, i) => [c, base + 100 * i]));
-const SOLITAIRE_RING_PRICES: Record<string, Record<string, number>> = Object.fromEntries(
-  SOLITAIRE_RING_METALS.map((m) => [m, solitaireRingCaratPrices(m.startsWith("18k") ? 1199 : 999)]),
-);
+// Ring metal rule (user, 2026-12-16, revised the same day): unless a ring says otherwise, 14K is $150 over 9K and
+// 18K is $80 over 14K. Every ring price table below derives from these two numbers.
+export const RING_14K_OVER_9K = 150;
+export const RING_18K_OVER_14K = 80;
+// 14K / 18K carat tables (rings without a 9K option): the 14K base, 18K at the rule's step above it.
+const ringCaratPricesByKarat = (base14k: number): Record<string, Record<string, number>> =>
+  Object.fromEntries(SOLITAIRE_RING_METALS.map((m) => [m, solitaireRingCaratPrices(m.startsWith("18k") ? base14k + RING_18K_OVER_14K : base14k)]));
+// One price per metal for a 9K ring (bands): 9K base, then the rule's steps.
+const nineKaratMetalPrices = (base9k: number): Record<string, number> => ({
+  "9k Yellow Gold": base9k,
+  "14k Yellow Gold": base9k + RING_14K_OVER_9K,
+  "18k Yellow Gold": base9k + RING_14K_OVER_9K + RING_18K_OVER_14K,
+});
+// Set pricing: a ring bought as part of its stack sells at its set price; alone it sells at the list price,
+// SET_MARKUP_PERCENT above the set price (user, 2026-12-16: "原价多15%"), rounded up to whole dollars.
+export const SET_MARKUP_PERCENT = 15;
+const listAboveSet = (set: number) => Math.ceil((set * (100 + SET_MARKUP_PERCENT)) / 100);
+const listMetalPrices = (set: Record<string, number>): Record<string, number> =>
+  Object.fromEntries(Object.entries(set).map(([m, usd]) => [m, listAboveSet(usd)]));
+const listCaratPrices = (set: Record<string, Record<string, number>>): Record<string, Record<string, number>> =>
+  Object.fromEntries(Object.entries(set).map(([m, byCarat]) => [m, Object.fromEntries(Object.entries(byCarat).map(([c, usd]) => [c, listAboveSet(usd)]))]));
+// Two or three bands' prices added up, per metal (the ring stacks).
+const sumMetalPrices = (...tables: Record<string, number>[]): Record<string, number> =>
+  Object.fromEntries(Object.keys(tables[0]).map((m) => [m, tables.reduce((sum, t) => sum + t[m], 0)]));
+// A ring's carat table plus bands' single prices, per metal and carat (a stack's set product).
+const stackCaratPrices = (ring: Record<string, Record<string, number>>, bands: Record<string, number>): Record<string, Record<string, number>> =>
+  Object.fromEntries(Object.keys(bands).map((m) => [m, Object.fromEntries(CARATS.map((c) => [c, ring[m][c] + bands[m]]))]));
+const SOLITAIRE_RING_PRICES = ringCaratPricesByKarat(999);
 // Solitaire rings sell at a fixed $200 off instead of a percentage, so 14K 1 ct is exactly $799 (user, 2026-12-06).
 const SOLITAIRE_RING_SALE_USD_OFF = 200;
 // Same recoloured images for 14K and 18K of each gold colour; white gold uses the default images.
@@ -328,9 +371,7 @@ const solitaireRingDetails = (shape: string) => [
 // lab-grown centre diamond from 1 ct plus approx. 0.40 ct of pavé side diamonds (not part of the
 // carat choice). 1 ct is $1,099 in 14K and $1,299 in 18K; every further 0.5 ct of centre stone adds
 // $100 (every price raised $200 on 2026-11-27). 25% off during the limited-time sale (PAVE_RING_SALE).
-const PAVE_RING_PRICES: Record<string, Record<string, number>> = Object.fromEntries(
-  SOLITAIRE_RING_METALS.map((m) => [m, solitaireRingCaratPrices(m.startsWith("18k") ? 1299 : 1099)]),
-);
+const PAVE_RING_PRICES = ringCaratPricesByKarat(1099);
 const PAVE_RING_SALE = 25; // user, 2026-11-27
 const paveRingDetails = (shape: string) => [
   "Made in your choice of 14K or 18K gold",
@@ -344,9 +385,7 @@ const paveRingDetails = (shape: string) => [
 // 2026-11-27 — 1 ct is $1,199 in 14K and $1,399 in 18K, +$100 per further 0.5 ct of centre stone;
 // approx. 0.40 ct of side diamonds in the halo and band. 25% off during the limited-time sale
 // (HALO_RING_SALE, user 2026-11-27; was 15%) instead of the sitewide 10%.
-const HALO_RING_PRICES: Record<string, Record<string, number>> = Object.fromEntries(
-  SOLITAIRE_RING_METALS.map((m) => [m, solitaireRingCaratPrices(m.startsWith("18k") ? 1399 : 1199)]),
-);
+const HALO_RING_PRICES = ringCaratPricesByKarat(1199);
 const HALO_RING_SALE = 25;
 const haloRingDetails = (shape: string, color = "D") => [
   "Made in your choice of 14K or 18K gold",
@@ -366,9 +405,7 @@ const with18k = (set: Record<string, GalleryImage[]>): Record<string, GalleryIma
 // $1,279 in 14K and $1,479 in 18K (was 1,299 / 1,499 from 2026-11-27, lowered $20 on 2026-12-06); every
 // further 0.5 ct of centre stone adds $100. On sale at a fixed $380 off instead of a percentage, so
 // 14K 1 ct sells at exactly $899 (user, 2026-12-06); see THREE_STONE_RING_SALE_USD_OFF.
-const THREE_STONE_RING_PRICES: Record<string, Record<string, number>> = Object.fromEntries(
-  SOLITAIRE_RING_METALS.map((m) => [m, solitaireRingCaratPrices(m.startsWith("18k") ? 1479 : 1279)]),
-);
+const THREE_STONE_RING_PRICES = ringCaratPricesByKarat(1279);
 const THREE_STONE_RING_SALE_USD_OFF = 380; // $1,279 → $899 (user, 2026-12-06)
 // $100 above the three-stone table (user, 2026-12-14): 1 ct $1,379 in 14K, $1,579 in 18K, +$100 per 0.5 ct, the same
 // fixed $380 off, so 14K 1 ct sells at $999. The Marquise Twist Pavé, Round Ivy Vine, Marquise Vine and Oval
@@ -377,11 +414,20 @@ const THREE_STONE_RING_SALE_USD_OFF = 380; // $1,279 → $899 (user, 2026-12-06)
 // 14K is +$200 and 18K +$400 on every carat (the +$100 per 0.5 ct steps stay).
 const nineKaratCaratPrices = (base9k: number): Record<string, Record<string, number>> => ({
   "9k Yellow Gold": solitaireRingCaratPrices(base9k),
-  "14k Yellow Gold": solitaireRingCaratPrices(base9k + 200),
-  "18k Yellow Gold": solitaireRingCaratPrices(base9k + 400),
+  "14k Yellow Gold": solitaireRingCaratPrices(base9k + RING_14K_OVER_9K),
+  "18k Yellow Gold": solitaireRingCaratPrices(base9k + RING_14K_OVER_9K + RING_18K_OVER_14K),
 });
 const THREE_STONE_RING_PRICES_9K = nineKaratCaratPrices(1279); // Marquise Bloom / Graduated / Cluster, Oval Bloom, Emerald bezel three-stone
-const THREE_STONE_RING_PRICES_PLUS_100_9K = nineKaratCaratPrices(1379); // Twist Pavé, Ivy Vine, Marquise Vine, both Hand-Engraved
+const THREE_STONE_RING_PRICES_PLUS_100_9K = nineKaratCaratPrices(1379); // Twist Pavé
+// Marquise Vine 9K 1 ct sells at $849 and Round Ivy Vine at $799 after the fixed $380 off (user, 2026-12-16).
+const MARQUISE_VINE_RING_PRICES_9K = nineKaratCaratPrices(849 + THREE_STONE_RING_SALE_USD_OFF);
+const ROUND_IVY_VINE_RING_PRICES_9K = nineKaratCaratPrices(799 + THREE_STONE_RING_SALE_USD_OFF);
+// The Aurelia rings (user, 2026-12-16): set prices 9K 1 ct $799 (oval ring), $519 (chevron band), $699 (crown band);
+// list prices 15% above; no sale of their own (sold at list alone, at the set price with the main ring + a band).
+const OVAL_HAND_ENGRAVED_SET_PRICES_9K = nineKaratCaratPrices(799);
+const OVAL_HAND_ENGRAVED_RING_PRICES_9K = listCaratPrices(OVAL_HAND_ENGRAVED_SET_PRICES_9K); // 9K 1 ct $919
+// The Isabelle ring: 9K 1 ct sells at exactly $849 after the fixed $380 off (user, 2026-12-16: $150 down from $999).
+const MARQUISE_HAND_ENGRAVED_RING_PRICES_9K = nineKaratCaratPrices(849 + THREE_STONE_RING_SALE_USD_OFF);
 const YELLOW_GOLD_9K_METALS = ["9k Yellow Gold", "14k Yellow Gold", "18k Yellow Gold"];
 
 // PRODUCT 103, the Rosalind (user, 2026-12-14): sale prices from $1,299 (9K, 1 ct) at 30% off; 14K is $200
@@ -400,38 +446,61 @@ export const ROSALIND_RING_PRICES: Record<string, Record<string, number>> = Obje
 // 2026-12-14); the sale
 // takes the three rings' fixed discounts off together ($380 + $150 + $200). The oval ring went up $100 on
 // 2026-12-14 (THREE_STONE_RING_PRICES_PLUS_100) and the crown band too, so 9K 1 ct is $3,077 → $2,347. The
-// Rosalie and Juliette sets (a raised ring + the chevron band + an $899 band) share STACK_WITH_CHEVRON_PRICES.
+// Rosalie and Juliette sets (a raised ring + the chevron band + an $899 band) share the band sum and the discount.
 // The Petite Chevron band was a duplicate of the chevron pavé band and was dropped from Rosalie (user, 2026-12-14).
-// Wedding bands got a 9K option on 2026-12-14 (the old price is now 9K; 14K +$200, 18K +$400), so the 14K / 18K sums moved up.
+// Wedding bands got a 9K option on 2026-12-14 (the old price is now 9K; 14K +$200), so the 14K / 18K sums moved up.
 // Every ring in the sets now comes in 9K, so the sets do too: the 9K sum is the old one, 14K is +$600 (three rings
-// × $200) and 18K +$1,200.
-const AURELIA_BANDS: Record<string, number> = { "9k Yellow Gold": 699 + 999, "14k Yellow Gold": 899 + 1199, "18k Yellow Gold": 1099 + 1399 };
-const AURELIA_STACK_PRICES: Record<string, Record<string, number>> = Object.fromEntries(
-  Object.keys(AURELIA_BANDS).map((m) => [m, Object.fromEntries(CARATS.map((c) => [c, THREE_STONE_RING_PRICES_PLUS_100_9K[m][c] + AURELIA_BANDS[m]]))]),
-);
-const OTHER_BANDS: Record<string, number> = { "9k Yellow Gold": 699 + 899, "14k Yellow Gold": 899 + 1099, "18k Yellow Gold": 1099 + 1299 }; // chevron + a $899-in-9K band
-const STACK_WITH_CHEVRON_PRICES: Record<string, Record<string, number>> = Object.fromEntries(
-  Object.keys(OTHER_BANDS).map((m) => [m, Object.fromEntries(CARATS.map((c) => [c, THREE_STONE_RING_PRICES_PLUS_100_9K[m][c] + OTHER_BANDS[m]]))]),
-);
-const AURELIA_STACK_SALE_USD_OFF = THREE_STONE_RING_SALE_USD_OFF + 150 + 200;
+// × the 14K step) and 18K three × both steps (RING_14K_OVER_9K / RING_18K_OVER_14K).
+// The bands, by 9K price. The Aurelia bands have set prices (above); the others sell at a fixed amount off.
+const CHEVRON_BAND_SET_PRICES = nineKaratMetalPrices(519);
+const CHEVRON_BAND_PRICES = listMetalPrices(CHEVRON_BAND_SET_PRICES); // 9K $597
+const CROWN_BAND_SET_PRICES = nineKaratMetalPrices(699);
+const CROWN_BAND_PRICES = listMetalPrices(CROWN_BAND_SET_PRICES); // 9K $804
+const BLOSSOM_BAND_PRICES = nineKaratMetalPrices(899); // sapphire blossom, fairy blossom and rainbow sapphire bands
+const CLASSIC_PAVE_BAND_PRICES = nineKaratMetalPrices(649);
+const BEADED_LACE_BAND_PRICES = nineKaratMetalPrices(749);
+const AURELIA_BANDS = sumMetalPrices(CHEVRON_BAND_PRICES, CROWN_BAND_PRICES);
+const AURELIA_SET_BANDS = sumMetalPrices(CHEVRON_BAND_SET_PRICES, CROWN_BAND_SET_PRICES);
+// The set product: list sums and set sums (9K 1 ct: $2,320 list, $2,017 as a set).
+const AURELIA_STACK_PRICES = stackCaratPrices(OVAL_HAND_ENGRAVED_RING_PRICES_9K, AURELIA_BANDS);
+const AURELIA_STACK_SET_PRICES = stackCaratPrices(OVAL_HAND_ENGRAVED_SET_PRICES_9K, AURELIA_SET_BANDS);
+const OTHER_BANDS = sumMetalPrices(CHEVRON_BAND_PRICES, BLOSSOM_BAND_PRICES); // chevron + a $899-in-9K band
+const stackWithChevronPrices = (ring: Record<string, Record<string, number>>): Record<string, Record<string, number>> =>
+  Object.fromEntries(Object.keys(OTHER_BANDS).map((m) => [m, Object.fromEntries(CARATS.map((c) => [c, ring[m][c] + OTHER_BANDS[m]]))]));
+const ROSALIE_STACK_PRICES = stackWithChevronPrices(MARQUISE_VINE_RING_PRICES_9K);
+const JULIETTE_STACK_PRICES = stackWithChevronPrices(ROUND_IVY_VINE_RING_PRICES_9K);
+// The set product's header only ever shows the 9K 1 ct "From" price, so its fixed discount is that option's list − set.
+const AURELIA_STACK_SALE_USD_OFF = AURELIA_STACK_PRICES["9k Yellow Gold"]["1ct"] - AURELIA_STACK_SET_PRICES["9k Yellow Gold"]["1ct"];
+// Rosalie / Juliette: their ring's fixed $380 off, the chevron band at its set price (it is bought with the stack's
+// main ring), and the $899 band's $200 off — again for the 9K "From" price the header shows.
+const STACK_WITH_CHEVRON_SALE_USD_OFF =
+  THREE_STONE_RING_SALE_USD_OFF + (CHEVRON_BAND_PRICES["9k Yellow Gold"] - CHEVRON_BAND_SET_PRICES["9k Yellow Gold"]) + 200;
 // Isabelle Ring Stack (user, 2026-12-14, after a PBD "Georgia Marquise Pave Lace Set" reference): the marquise
 // hand-engraved ring (three-stone pricing, by metal and carat, like the Aurelia ring) plus the classic pavé band
 // ($649 / 18K $849) and the beaded lace band ($749 / 18K $949); the sale takes the three fixed discounts off
 // together ($380 + $150 + $150), so 14K 1 ct is $2,677 → $1,997.
-const ISABELLE_BANDS: Record<string, number> = { "9k Yellow Gold": 649 + 749, "14k Yellow Gold": 849 + 949, "18k Yellow Gold": 1049 + 1149 };
+const ISABELLE_BANDS = sumMetalPrices(CLASSIC_PAVE_BAND_PRICES, BEADED_LACE_BAND_PRICES);
 const ISABELLE_STACK_PRICES: Record<string, Record<string, number>> = Object.fromEntries(
   // the marquise hand-engraved ring went up $100 on 2026-12-14, so 14K 1 ct is $2,777 → $2,097
-  Object.keys(ISABELLE_BANDS).map((m) => [m, Object.fromEntries(CARATS.map((c) => [c, THREE_STONE_RING_PRICES_PLUS_100_9K[m][c] + ISABELLE_BANDS[m]]))]),
+  Object.keys(ISABELLE_BANDS).map((m) => [m, Object.fromEntries(CARATS.map((c) => [c, MARQUISE_HAND_ENGRAVED_RING_PRICES_9K[m][c] + ISABELLE_BANDS[m]]))]),
 );
 const ISABELLE_STACK_SALE_USD_OFF = THREE_STONE_RING_SALE_USD_OFF + 150 + 150;
 // Princess Kite Couple Ring Set (user, 2026-12-15, from their photos): the women's brushed princess kite ring
 // (solitaire-style pricing with the 9K rule: 1 ct $999 in 9K, $1,199 in 14K, $1,399 in 18K, +$100 per 0.5 ct) and
 // the men's brushed baguette band ($699 / $899 / $1,099). Both prices are assumptions — to be confirmed. The set
 // takes the two fixed discounts off together ($250 + $150).
-const COUPLE_RING_PRICES_9K = nineKaratCaratPrices(999);
-const COUPLE_BAND_PRICES: Record<string, number> = { "9k Yellow Gold": 699, "14k Yellow Gold": 899, "18k Yellow Gold": 1099 };
+// The women's ring starts at 0.3 ct (user, 2026-12-16): 9K sells at $699 (0.3 ct), $719 (0.5 ct), $749 (1 ct), then the
+// usual +$100 per 0.5 ct; list prices are those plus the fixed $250 off. 14K / 18K at the ring rule's steps.
+const COUPLE_RING_CARATS = ["0.3ct", "0.5ct", ...CARATS];
+const coupleRingCaratPrices = (base9k: number) => ({ "0.3ct": base9k - 50, "0.5ct": base9k - 30, ...solitaireRingCaratPrices(base9k) });
+const COUPLE_RING_PRICES_9K: Record<string, Record<string, number>> = {
+  "9k Yellow Gold": coupleRingCaratPrices(999),
+  "14k Yellow Gold": coupleRingCaratPrices(999 + RING_14K_OVER_9K),
+  "18k Yellow Gold": coupleRingCaratPrices(999 + RING_14K_OVER_9K + RING_18K_OVER_14K),
+};
+const COUPLE_BAND_PRICES = nineKaratMetalPrices(699);
 const COUPLE_SET_PRICES: Record<string, Record<string, number>> = Object.fromEntries(
-  Object.keys(COUPLE_BAND_PRICES).map((m) => [m, Object.fromEntries(CARATS.map((c) => [c, COUPLE_RING_PRICES_9K[m][c] + COUPLE_BAND_PRICES[m]]))]),
+  Object.keys(COUPLE_BAND_PRICES).map((m) => [m, Object.fromEntries(COUPLE_RING_CARATS.map((c) => [c, COUPLE_RING_PRICES_9K[m][c] + COUPLE_BAND_PRICES[m]]))]),
 );
 const COUPLE_RING_SALE_USD_OFF = 250;
 const COUPLE_SET_SALE_USD_OFF = COUPLE_RING_SALE_USD_OFF + 150;
@@ -442,15 +511,13 @@ const threeStoneRingDetails = (shape: string, sides: string) => [
   "Prices may vary with the current gold price and ring size.",
 ];
 
-// Bezel diamond rings: 1 ct is $899 in 14K and $1,099 in 18K (14K lowered $100 on 2026-11-13;
-// 18K is 14K + $200); every further 0.5 ct adds $100. Same stone details as the solitaires.
-const BEZEL_RING_PRICES: Record<string, Record<string, number>> = Object.fromEntries(
-  SOLITAIRE_RING_METALS.map((m) => [m, solitaireRingCaratPrices(m.startsWith("18k") ? 1099 : 899)]),
-);
+// Bezel diamond rings: 1 ct is $899 in 14K (lowered $100 on 2026-11-13), 18K at the ring rule's step above;
+// every further 0.5 ct adds $100. Same stone details as the solitaires.
+const BEZEL_RING_PRICES = ringCaratPricesByKarat(899);
 // The Oval Bezel ring (PRODUCT 123) is $100 above the other bezels: 1 ct $999 in 14K, $1,199 in 18K, +$100 per
 // 0.5 ct, and sells at 15% off instead of the sitewide 10% (user, 2026-12-14) — "From $849".
 const OVAL_BEZEL_RING_SALE = 15;
-const OVAL_BEZEL_RING_PRICES_9K = nineKaratCaratPrices(999); // 9K $999, 14K $1,199, 18K $1,399 (user, 2026-12-14)
+const OVAL_BEZEL_RING_PRICES_9K = nineKaratCaratPrices(999); // 9K $999, 14K / 18K at the ring rule's steps
 
 // Real ring videos (customer clips, 2026-11-07): a gallery item for the metal the video shows.
 const ringVideo = (slug: string, tone: string, focus: { x: number; y: number }): GalleryImage => ({
@@ -1054,6 +1121,7 @@ const catalogItems: CatalogItem[] = [
   {
     // PRODUCT 11
     slug: "emerald-bezel-diamond-ring",
+    salePercentOff: 10, // the former sitewide 10% (the sale ended 2026-12-16; see finalPrices)
     name: "Emerald-Cut Bezel Diamond Ring",
     price: BEZEL_RING_PRICES["14k Yellow Gold"]["1ct"], // lowest option — shown as "From $899"
     type: "Rings",
@@ -1550,6 +1618,7 @@ const catalogItems: CatalogItem[] = [
   {
     // PRODUCT 28 — first earring. Earrings have two images: main (the pair) and worn on the ear.
     slug: "marquise-diamond-ear-climber",
+    salePercentOff: 10, // the former sitewide 10% (the sale ended 2026-12-16; see finalPrices)
     name: "Marquise Diamond Ear Climber",
     // Priced by total diamond weight (user, 2026-11-08): 4 ct is $1,399 in 14K and $1,599 in 18K
     // (18K is 14K + $200, 2026-11-13); each further 1 ct adds $200.
@@ -2077,6 +2146,7 @@ const catalogItems: CatalogItem[] = [
   {
     // PRODUCT 40 — halo pendant necklace (user reference)
     slug: "emerald-halo-diamond-necklace",
+    salePercentOff: 10, // the former sitewide 10% (the sale ended 2026-12-16; see finalPrices)
     name: "Emerald-Cut Halo Diamond Necklace",
     price: HALO_PENDANT_BASE, // lowest carat option — shown as "From $799"
     type: "Necklaces",
@@ -2115,6 +2185,7 @@ const catalogItems: CatalogItem[] = [
   {
     // PRODUCT 41 — halo pendant necklace (same design as 040, oval stone)
     slug: "oval-halo-diamond-necklace",
+    salePercentOff: 10, // the former sitewide 10% (the sale ended 2026-12-16; see finalPrices)
     name: "Oval Halo Diamond Necklace",
     price: HALO_PENDANT_BASE, // lowest carat option — shown as "From $799"
     type: "Necklaces",
@@ -2153,6 +2224,7 @@ const catalogItems: CatalogItem[] = [
   {
     // PRODUCT 42 — halo pendant necklace (same design as 040, round stone)
     slug: "round-halo-diamond-necklace",
+    salePercentOff: 10, // the former sitewide 10% (the sale ended 2026-12-16; see finalPrices)
     name: "Round Halo Diamond Necklace",
     price: HALO_PENDANT_BASE, // lowest carat option — shown as "From $799"
     type: "Necklaces",
@@ -2192,6 +2264,7 @@ const catalogItems: CatalogItem[] = [
   {
     // PRODUCT 43 — halo pendant necklace (same design as 040, pear stone)
     slug: "pear-halo-diamond-necklace",
+    salePercentOff: 10, // the former sitewide 10% (the sale ended 2026-12-16; see finalPrices)
     name: "Pear-Shaped Halo Diamond Necklace",
     price: HALO_PENDANT_BASE, // lowest carat option — shown as "From $799"
     type: "Necklaces",
@@ -2231,6 +2304,7 @@ const catalogItems: CatalogItem[] = [
   {
     // PRODUCT 44 — halo pendant necklace (same design as 040, heart stone)
     slug: "heart-halo-diamond-necklace",
+    salePercentOff: 10, // the former sitewide 10% (the sale ended 2026-12-16; see finalPrices)
     name: "Heart-Shaped Halo Diamond Necklace",
     price: HALO_PENDANT_BASE, // lowest carat option — shown as "From $799"
     type: "Necklaces",
@@ -2579,6 +2653,7 @@ const catalogItems: CatalogItem[] = [
   {
     // PRODUCT 54 — three stones side by side: white pear, yellow emerald-cut centre set on a diagonal, white round (054 and 055 share the design)
     slug: "yellow-emerald-three-stone-diamond-necklace",
+    salePercentOff: 10, // the former sitewide 10% (the sale ended 2026-12-16; see finalPrices)
     centerCarat: 1.5, // main stone weight: turns on Choose Your Diamond
     name: "Yellow Emerald Three-Stone Diamond Necklace",
     price: THREE_STONE_NECKLACE_PRICES["14k White Gold"], // 14K — shown as "From $1,499"
@@ -2604,6 +2679,7 @@ const catalogItems: CatalogItem[] = [
   {
     // PRODUCT 55 — three stones side by side: white pear, blue emerald-cut centre set on a diagonal, white round (054 and 055 share the design)
     slug: "blue-emerald-three-stone-diamond-necklace",
+    salePercentOff: 10, // the former sitewide 10% (the sale ended 2026-12-16; see finalPrices)
     centerCarat: 1.5, // main stone weight: turns on Choose Your Diamond
     name: "Blue Emerald Three-Stone Diamond Necklace",
     price: THREE_STONE_NECKLACE_PRICES["14k White Gold"], // 14K — shown as "From $1,499"
@@ -2629,6 +2705,7 @@ const catalogItems: CatalogItem[] = [
   {
     // PRODUCT 56 — 11 round diamonds in a cross on a very fine chain, yellow and white gold only
     slug: "diamond-cross-necklace",
+    salePercentOff: 10, // the former sitewide 10% (the sale ended 2026-12-16; see finalPrices)
     name: "Lab-Grown Diamond Cross Necklace",
     price: 979, // lowest of sizePrices — shown as "From $979"
     sizePrices: { "16 in": 979, "18 in": 999, "20 in": 1029 },
@@ -2666,6 +2743,7 @@ const catalogItems: CatalogItem[] = [
   {
     // PRODUCT 57 — two stones in the chain: a sideways canary yellow pear (point to the left) and a small white round in a bezel; 14k yellow gold only
     slug: "yellow-pear-two-stone-diamond-necklace",
+    salePercentOff: 10, // the former sitewide 10% (the sale ended 2026-12-16; see finalPrices)
     centerCarat: 1.5, // main stone weight: turns on Choose Your Diamond
     name: "Yellow Pear Two-Stone Diamond Necklace",
     price: 1099,
@@ -2695,6 +2773,7 @@ const catalogItems: CatalogItem[] = [
   {
     // PRODUCT 58 — three-strand layered set: diamond-station paperclip chain, plain paperclip chain, and a snowflake pendant with a canary yellow centre; 14k yellow gold only
     slug: "snowflake-layered-diamond-necklace",
+    salePercentOff: 10, // the former sitewide 10% (the sale ended 2026-12-16; see finalPrices)
     name: "Snowflake Layered Diamond Necklace",
     price: 899, // lowest metal (silver) — shown as "From $899"
     type: "Necklaces",
@@ -2727,6 +2806,7 @@ const catalogItems: CatalogItem[] = [
   {
     // PRODUCT 59 — two-necklace layering set: yellow gold crescent-moon bezel solitaire + white gold four-diamond flower pendant
     slug: "moon-flower-layered-diamond-necklace",
+    salePercentOff: 10, // the former sitewide 10% (the sale ended 2026-12-16; see finalPrices)
     centerCarat: 1, // main stone weight: turns on Choose Your Diamond
     name: "Moon & Flower Layered Diamond Necklace",
     price: 699, // lowest of sizePrices — shown as "From $699"
@@ -2763,6 +2843,7 @@ const catalogItems: CatalogItem[] = [
   {
     // PRODUCT 60 — pink version of 058: same three-strand snowflake set, pink centre diamond; 14k yellow gold only
     slug: "pink-snowflake-layered-diamond-necklace",
+    salePercentOff: 10, // the former sitewide 10% (the sale ended 2026-12-16; see finalPrices)
     name: "Pink Snowflake Layered Diamond Necklace",
     price: 899, // lowest metal (yellow gold over silver) — shown as "From $899"
     type: "Necklaces",
@@ -2795,6 +2876,7 @@ const catalogItems: CatalogItem[] = [
   {
     // PRODUCT 61 — custom script nameplate necklace (shown with the name "Elanora"); the name is made to order. 14k yellow gold
     slug: "elanora-name-necklace",
+    salePercentOff: 10, // the former sitewide 10% (the sale ended 2026-12-16; see finalPrices)
     name: "Custom Name Necklace",
     price: null,
     type: "Necklaces",
@@ -2824,6 +2906,7 @@ const catalogItems: CatalogItem[] = [
   {
     // PRODUCT 62 — pavé diamond initial pendant (shown as "R"), 14k yellow gold
     slug: "diamond-initial-necklace",
+    salePercentOff: 10, // the former sitewide 10% (the sale ended 2026-12-16; see finalPrices)
     name: "Lab-Grown Diamond Initial Necklace",
     price: 999, // any letter A–Z, same price, chain included (2026-11-13)
     type: "Necklaces",
@@ -2853,6 +2936,7 @@ const catalogItems: CatalogItem[] = [
   {
     // PRODUCT 63 — two-layer set: fine chain with five dangling bezel diamonds + chain with a bezel diamond and a pavé letter R; 14k yellow gold
     slug: "initial-r-layered-diamond-necklace",
+    salePercentOff: 10, // the former sitewide 10% (the sale ended 2026-12-16; see finalPrices)
     name: "Layered Initial Diamond Necklace",
     price: 899, // any letter A–Z, same price (2026-11-13)
     type: "Necklaces",
@@ -3203,7 +3287,7 @@ const catalogItems: CatalogItem[] = [
     stone: "A round brilliant lab-grown diamond at the centre of eight pear-shaped lab-grown diamonds, their points turned outward like a snowflake, on a split pavé band. 1 ct centre diamond and approx. 1.46 ct of side diamonds, in 14K or 18K gold.",
     stoneGroup: "Diamond",
     metals: SOLITAIRE_RING_METALS, // 14K or 18K, white / yellow / rose gold
-    metalPrices: Object.fromEntries(SOLITAIRE_RING_METALS.map((m) => [m, m.startsWith("18k") ? 1599 : 1399])),
+    metalPrices: Object.fromEntries(SOLITAIRE_RING_METALS.map((m) => [m, m.startsWith("18k") ? 1399 + RING_18K_OVER_14K : 1399])), // 18K at the ring rule's step
     defaultMetal: "14k White Gold",
     salePercentOff: 20, // 20% off during the limited-time sale instead of the sitewide 10% (user, 2026-11-27; was 15%)
     sizes: RING_SIZES,
@@ -3296,6 +3380,7 @@ const catalogItems: CatalogItem[] = [
   {
     // PRODUCT 76 — V-shaped (chevron) pavé diamond band crowned with five graduated white pearls, a diamond at each end; 14k white gold
     slug: "pearl-chevron-diamond-ring",
+    salePercentOff: 10, // the former sitewide 10% (the sale ended 2026-12-16; see finalPrices)
     name: "Pearl Chevron Diamond Ring",
     price: 799, // 14K — shown as "From $799"
     type: "Rings",
@@ -3304,7 +3389,7 @@ const catalogItems: CatalogItem[] = [
     stone: "A gently pointed V band set with pavé lab-grown diamonds, crowned with five graduated white pearls and finished with a diamond at each end. [Pearl size and diamond weight — to be provided]",
     stoneGroup: "Pearl",
     metals: ["14k White Gold", "18k White Gold"], // white gold as shown; 14K or 18K
-    metalPrices: { "14k White Gold": 799, "18k White Gold": 999 },
+    metalPrices: { "14k White Gold": 799, "18k White Gold": 799 + RING_18K_OVER_14K }, // 18K at the ring rule's step
     defaultMetal: "14k White Gold",
     sizes: RING_SIZES,
     images: [
@@ -3778,7 +3863,7 @@ const catalogItems: CatalogItem[] = [
     // three-stone / side-stone rings (14K 1 ct $1,279, sold at $899). SKU shot only for now.
     slug: "oval-hand-engraved-diamond-ring",
     name: "Oval Hand-Engraved Diamond Ring",
-    price: THREE_STONE_RING_PRICES_PLUS_100_9K["9k Yellow Gold"]["1ct"], // lowest option — shown as "From $1,379"
+    price: OVAL_HAND_ENGRAVED_RING_PRICES_9K["9k Yellow Gold"]["1ct"], // lowest option — shown as "From $919"; $799 as part of the set
     type: "Rings",
     ringStyle: "Three-Stone & Side Stones",
     band: "Plain Band",
@@ -3787,8 +3872,9 @@ const catalogItems: CatalogItem[] = [
     stone: "An oval-cut lab-grown diamond in four claws, with three small round lab-grown diamonds on each shoulder and a hand-engraved wheat pattern running down the slim band. Lab-grown diamond, from 1 ct. Worn on its own or with the chevron pavé band and the marquise leaf crown band as a stack.",
     stoneGroup: "Diamond",
     metals: YELLOW_GOLD_9K_METALS, // 9K added 2026-12-14
-    metalCaratPrices: THREE_STONE_RING_PRICES_PLUS_100_9K, // +$100 (user, 2026-12-14)
-    saleUsdOff: THREE_STONE_RING_SALE_USD_OFF,
+    metalCaratPrices: OVAL_HAND_ENGRAVED_RING_PRICES_9K,
+    setPrices: OVAL_HAND_ENGRAVED_SET_PRICES_9K, // 9K 1 ct $799 with a band (user, 2026-12-16)
+    saleExempt: true, // no sale of its own: list price alone, set price in the stack
     defaultMetal: "9k Yellow Gold",
     sizes: RING_SIZES,
     carats: CARATS,
@@ -3815,9 +3901,10 @@ const catalogItems: CatalogItem[] = [
     // the top half, that sits under the oval ring. List $699 in 14K, $899 in 18K; sold at a fixed $150 off ($549).
     slug: "chevron-pave-diamond-band",
     name: "Chevron Pavé Diamond Band",
-    price: 699, // 9K, the lowest option
-    metalPrices: { "9k Yellow Gold": 699, "14k Yellow Gold": 899, "18k Yellow Gold": 1099 }, // 9K, +$200 in 14K, +$400 in 18K (user, 2026-12-14)
-    saleUsdOff: 150,
+    price: CHEVRON_BAND_PRICES["9k Yellow Gold"], // 9K, the lowest option — $597 alone, $519 as part of a set (user, 2026-12-16)
+    metalPrices: CHEVRON_BAND_PRICES,
+    setPrices: CHEVRON_BAND_SET_PRICES,
+    saleExempt: true,
     type: "Rings",
     ringStyle: "Pavé",
     band: "Pavé Band",
@@ -3849,9 +3936,10 @@ const catalogItems: CatalogItem[] = [
     // milgrain scrollwork. List $899 in 14K, $1,099 in 18K; sold at a fixed $200 off ($699).
     slug: "marquise-leaf-crown-diamond-band",
     name: "Marquise Leaf Crown Diamond Band",
-    price: 999, // 9K, the lowest option
-    metalPrices: { "9k Yellow Gold": 999, "14k Yellow Gold": 1199, "18k Yellow Gold": 1399 }, // 9K, +$200 in 14K, +$400 in 18K (user, 2026-12-14)
-    saleUsdOff: 200,
+    price: CROWN_BAND_PRICES["9k Yellow Gold"], // 9K, the lowest option — $804 alone, $699 as part of the set (user, 2026-12-16)
+    metalPrices: CROWN_BAND_PRICES,
+    setPrices: CROWN_BAND_SET_PRICES,
+    saleExempt: true,
     type: "Rings",
     ringStyle: "Statement",
     band: "Plain Band",
@@ -3894,6 +3982,7 @@ const catalogItems: CatalogItem[] = [
     stoneGroup: "Diamond",
     metals: YELLOW_GOLD_9K_METALS, // 9K added 2026-12-14
     metalCaratPrices: AURELIA_STACK_PRICES,
+    setPrices: AURELIA_STACK_SET_PRICES,
     saleUsdOff: AURELIA_STACK_SALE_USD_OFF,
     defaultMetal: "9k Yellow Gold",
     sizes: RING_SIZES,
@@ -3919,7 +4008,7 @@ const catalogItems: CatalogItem[] = [
     // shoulders. Priced like the other engagement ring with side stones (THREE_STONE_RING_PRICES).
     slug: "marquise-vine-diamond-ring",
     name: "Marquise Vine Diamond Ring",
-    price: THREE_STONE_RING_PRICES_PLUS_100_9K["9k Yellow Gold"]["1ct"],
+    price: MARQUISE_VINE_RING_PRICES_9K["9k Yellow Gold"]["1ct"], // lowest option — $849 after the fixed $380 off
     type: "Rings",
     ringStyle: "Three-Stone & Side Stones",
     band: "Plain Band",
@@ -3928,7 +4017,7 @@ const catalogItems: CatalogItem[] = [
     stone: "A marquise-cut lab-grown diamond held in claws, with curling gold vines on each shoulder carrying small marquise and round lab-grown diamonds, on a slim polished band with a vintage feel. Lab-grown diamond, from 1 ct. Worn on its own or as the top ring of the Rosalie stack.",
     stoneGroup: "Diamond",
     metals: YELLOW_GOLD_9K_METALS, // 9K added 2026-12-14
-    metalCaratPrices: THREE_STONE_RING_PRICES_PLUS_100_9K, // +$100 (user, 2026-12-14)
+    metalCaratPrices: MARQUISE_VINE_RING_PRICES_9K, // $849 in 9K (user, 2026-12-16)
     saleUsdOff: THREE_STONE_RING_SALE_USD_OFF,
     defaultMetal: "9k Yellow Gold",
     sizes: RING_SIZES,
@@ -3954,8 +4043,8 @@ const catalogItems: CatalogItem[] = [
     // PRODUCT 110
     slug: "sapphire-blossom-band",
     name: "Pink & Purple Sapphire Blossom Band",
-    price: 899, // 9K, the lowest option
-    metalPrices: { "9k Yellow Gold": 899, "14k Yellow Gold": 1099, "18k Yellow Gold": 1299 }, // 9K, +$200 in 14K, +$400 in 18K (user, 2026-12-14)
+    price: BLOSSOM_BAND_PRICES["9k Yellow Gold"], // 9K, the lowest option
+    metalPrices: BLOSSOM_BAND_PRICES,
     saleUsdOff: 200,
     type: "Rings",
     ringStyle: "Statement",
@@ -3988,15 +4077,15 @@ const catalogItems: CatalogItem[] = [
     slug: "rosalie-ring-stack",
     name: "Rosalie Ring Stack",
     stack: "rosalie",
-    price: STACK_WITH_CHEVRON_PRICES["9k Yellow Gold"]["1ct"],
+    price: ROSALIE_STACK_PRICES["9k Yellow Gold"]["1ct"],
     type: "Rings",
     collections: ["engagement-bridal"],
     shape: "Marquise",
     stone: "Three rings designed to be worn together: the Marquise Vine Diamond Ring (marquise lab-grown diamond, D colour, VS1 clarity, from 1 ct), the Chevron Pavé Band beneath it and the Pink & Purple Sapphire Blossom Band below. Each ring is also sold on its own.",
     stoneGroup: "Diamond",
     metals: YELLOW_GOLD_9K_METALS, // 9K added 2026-12-14
-    metalCaratPrices: STACK_WITH_CHEVRON_PRICES,
-    saleUsdOff: AURELIA_STACK_SALE_USD_OFF,
+    metalCaratPrices: ROSALIE_STACK_PRICES,
+    saleUsdOff: STACK_WITH_CHEVRON_SALE_USD_OFF,
     defaultMetal: "9k Yellow Gold",
     sizes: RING_SIZES,
     carats: CARATS,
@@ -4026,7 +4115,7 @@ const catalogItems: CatalogItem[] = [
     // the Aurelia ring (three-stone pricing: 14K 1 ct $1,279, sold at $899).
     slug: "marquise-hand-engraved-diamond-ring",
     name: "Marquise Hand-Engraved Diamond Ring",
-    price: THREE_STONE_RING_PRICES_PLUS_100_9K["9k Yellow Gold"]["1ct"], // lowest option — shown as "From $1,379"
+    price: MARQUISE_HAND_ENGRAVED_RING_PRICES_9K["9k Yellow Gold"]["1ct"], // lowest option — shown as "From $1,229", $849 after the fixed $380 off
     type: "Rings",
     ringStyle: "Solitaire",
     band: "Plain Band",
@@ -4035,7 +4124,7 @@ const catalogItems: CatalogItem[] = [
     stone: "A marquise-cut lab-grown diamond set north-south in six fine claws, framed by a milgrain edge, on a slim band hand-engraved with scrolling foliage. Lab-grown diamond, from 1 ct. Worn on its own or with the Classic Pavé Band and the Beaded Lace Band as a stack.",
     stoneGroup: "Diamond",
     metals: YELLOW_GOLD_9K_METALS, // 9K added 2026-12-14
-    metalCaratPrices: THREE_STONE_RING_PRICES_PLUS_100_9K, // +$100 (user, 2026-12-14)
+    metalCaratPrices: MARQUISE_HAND_ENGRAVED_RING_PRICES_9K, // $150 down (user, 2026-12-16)
     saleUsdOff: THREE_STONE_RING_SALE_USD_OFF,
     defaultMetal: "9k Yellow Gold",
     sizes: RING_SIZES,
@@ -4060,8 +4149,8 @@ const catalogItems: CatalogItem[] = [
     // along its top half (50% eternity). List $649 in 14K, $849 in 18K; sold at a fixed $150 off ($499).
     slug: "classic-pave-diamond-band",
     name: "Classic Pavé Diamond Band",
-    price: 649, // 9K, the lowest option
-    metalPrices: { "9k Yellow Gold": 649, "14k Yellow Gold": 849, "18k Yellow Gold": 1049 }, // 9K, +$200 in 14K, +$400 in 18K (user, 2026-12-14)
+    price: CLASSIC_PAVE_BAND_PRICES["9k Yellow Gold"], // 9K, the lowest option
+    metalPrices: CLASSIC_PAVE_BAND_PRICES,
     saleUsdOff: 150,
     type: "Rings",
     ringStyle: "Pavé",
@@ -4091,8 +4180,8 @@ const catalogItems: CatalogItem[] = [
     // arches with a few small round diamonds set between them. List $749 in 14K, $949 in 18K; sold at $150 off ($599).
     slug: "beaded-lace-diamond-band",
     name: "Beaded Lace Diamond Band",
-    price: 749, // 9K, the lowest option
-    metalPrices: { "9k Yellow Gold": 749, "14k Yellow Gold": 949, "18k Yellow Gold": 1149 }, // 9K, +$200 in 14K, +$400 in 18K (user, 2026-12-14)
+    price: BEADED_LACE_BAND_PRICES["9k Yellow Gold"], // 9K, the lowest option
+    metalPrices: BEADED_LACE_BAND_PRICES,
     saleUsdOff: 150,
     type: "Rings",
     ringStyle: "Statement",
@@ -4160,7 +4249,7 @@ const catalogItems: CatalogItem[] = [
     // each side, twisted ivy-vine band with milgrain beading. Priced like the other stack engagement rings.
     slug: "round-ivy-vine-diamond-ring",
     name: "Round Ivy Vine Diamond Ring",
-    price: THREE_STONE_RING_PRICES_PLUS_100_9K["9k Yellow Gold"]["1ct"], // lowest option — shown as "From $1,379"
+    price: ROUND_IVY_VINE_RING_PRICES_9K["9k Yellow Gold"]["1ct"], // lowest option — $799 after the fixed $380 off
     type: "Rings",
     ringStyle: "Three-Stone & Side Stones",
     band: "Plain Band",
@@ -4169,7 +4258,7 @@ const catalogItems: CatalogItem[] = [
     stone: "A round brilliant lab-grown diamond held high in six claws, with a marquise-cut lab-grown diamond cradled in a curled milgrain gold leaf on each side, on a twisted ivy-vine band edged with fine milgrain beading. Lab-grown diamond, from 1 ct. Worn on its own or as the top ring of the Juliette stack.",
     stoneGroup: "Diamond",
     metals: YELLOW_GOLD_9K_METALS, // 9K added 2026-12-14
-    metalCaratPrices: THREE_STONE_RING_PRICES_PLUS_100_9K, // +$100 (user, 2026-12-14)
+    metalCaratPrices: ROUND_IVY_VINE_RING_PRICES_9K, // $799 in 9K (user, 2026-12-16)
     saleUsdOff: THREE_STONE_RING_SALE_USD_OFF,
     defaultMetal: "9k Yellow Gold",
     sizes: RING_SIZES,
@@ -4194,8 +4283,8 @@ const catalogItems: CatalogItem[] = [
     // sapphire blossom band (14K $899, 18K $1,099, $200 off).
     slug: "fairy-blossom-diamond-band",
     name: "Fairy Blossom Diamond Band",
-    price: 899, // 9K, the lowest option
-    metalPrices: { "9k Yellow Gold": 899, "14k Yellow Gold": 1099, "18k Yellow Gold": 1299 }, // 9K, +$200 in 14K, +$400 in 18K (user, 2026-12-14)
+    price: BLOSSOM_BAND_PRICES["9k Yellow Gold"], // 9K, the lowest option
+    metalPrices: BLOSSOM_BAND_PRICES,
     saleUsdOff: 200,
     type: "Rings",
     ringStyle: "Statement",
@@ -4227,15 +4316,15 @@ const catalogItems: CatalogItem[] = [
     slug: "juliette-ring-stack",
     name: "Juliette Ring Stack",
     stack: "juliette",
-    price: STACK_WITH_CHEVRON_PRICES["9k Yellow Gold"]["1ct"],
+    price: JULIETTE_STACK_PRICES["9k Yellow Gold"]["1ct"],
     type: "Rings",
     collections: ["engagement-bridal"],
     shape: "Round",
     stone: "Three rings designed to be worn together: the Round Ivy Vine Diamond Ring (round lab-grown diamond from 1 ct with marquise side diamonds on a twisted vine band), the Chevron Pavé Diamond Band beneath it and the Fairy Blossom Diamond Band below. Each ring is also sold on its own.",
     stoneGroup: "Diamond",
     metals: YELLOW_GOLD_9K_METALS, // 9K added 2026-12-14
-    metalCaratPrices: STACK_WITH_CHEVRON_PRICES,
-    saleUsdOff: AURELIA_STACK_SALE_USD_OFF,
+    metalCaratPrices: JULIETTE_STACK_PRICES,
+    saleUsdOff: STACK_WITH_CHEVRON_SALE_USD_OFF,
     defaultMetal: "9k Yellow Gold",
     sizes: RING_SIZES,
     carats: CARATS,
@@ -4478,7 +4567,7 @@ const catalogItems: CatalogItem[] = [
     metals: YELLOW_GOLD_9K_METALS, // 9K added 2026-12-14
     metalCaratPrices: THREE_STONE_RING_PRICES_9K, // 1 ct $1,279, +$100 per 0.5 ct (user, 2026-12-14)
     saleUsdOff: THREE_STONE_RING_SALE_USD_OFF,
-    gradeStepUsd: 100, // Premium +$100, Flawless +$200 on the list price (user, 2026-12-14)
+    gradeStepUsd: 50, // Premium +$50, Flawless +$100 (user, 2026-12-14: +$100 per upgrade; halved 2026-12-16)
     defaultMetal: "9k Yellow Gold",
     sizes: RING_SIZES,
     carats: CARATS,
@@ -4546,20 +4635,20 @@ const catalogItems: CatalogItem[] = [
     // constant width with a fine diagonal satin finish and milgrain edges all the way round (user's photos).
     slug: "princess-kite-brushed-diamond-ring",
     name: "Princess Kite Brushed Diamond Ring",
-    price: COUPLE_RING_PRICES_9K["9k Yellow Gold"]["1ct"], // lowest option
+    price: COUPLE_RING_PRICES_9K["9k Yellow Gold"]["0.3ct"], // lowest option — 0.3 ct, $699 after the $250 off
     type: "Rings",
     ringStyle: "Solitaire",
     band: "Plain Band",
     collections: ["engagement-bridal"],
     shape: "Princess",
-    stone: "A princess-cut lab-grown diamond set kite-style on its point in four claws, on a flat band of even width engraved with fine diagonal lines and edged with milgrain all the way round, the band narrowing to a point where it meets the stone. Lab-grown diamond, from 1 ct. Worn on its own or with the Brushed Baguette Diamond Band as a couple's set.",
+    stone: "A princess-cut lab-grown diamond set kite-style on its point in four claws, on a flat band of even width engraved with fine diagonal lines and edged with milgrain all the way round, the band narrowing to a point where it meets the stone. Lab-grown diamond, from 0.3 ct. Worn on its own or with the Brushed Baguette Diamond Band as a couple's set.",
     stoneGroup: "Diamond",
     metals: YELLOW_GOLD_9K_METALS,
     metalCaratPrices: COUPLE_RING_PRICES_9K,
     saleUsdOff: COUPLE_RING_SALE_USD_OFF,
     defaultMetal: "9k Yellow Gold",
     sizes: RING_SIZES,
-    carats: CARATS,
+    carats: COUPLE_RING_CARATS, // from 0.3 ct (user, 2026-12-16)
     images: [
       { src: "/images/catalog/princess-kite-brushed-diamond-ring/01-sku.webp", kind: "sku" },
       { src: "/images/catalog/princess-kite-brushed-diamond-ring/01-sku.webp", kind: "detail" },
@@ -4582,7 +4671,7 @@ const catalogItems: CatalogItem[] = [
     // diamond set flush, standing vertically across the band (as in the user's photos).
     slug: "brushed-baguette-diamond-band",
     name: "Brushed Baguette Diamond Band",
-    price: 699, // 9K, the lowest option
+    price: COUPLE_BAND_PRICES["9k Yellow Gold"], // 9K, the lowest option
     metalPrices: COUPLE_BAND_PRICES,
     saleUsdOff: 150,
     type: "Rings",
@@ -4616,18 +4705,18 @@ const catalogItems: CatalogItem[] = [
     slug: "princess-kite-couple-ring-set",
     name: "Princess Kite Couple Ring Set",
     stack: "princess-kite-couple",
-    price: COUPLE_SET_PRICES["9k Yellow Gold"]["1ct"],
+    price: COUPLE_SET_PRICES["9k Yellow Gold"]["0.3ct"],
     type: "Rings",
     collections: ["engagement-bridal"],
     shape: "Princess",
-    stone: "A matching pair in textured yellow gold with milgrain edges: the Princess Kite Brushed Diamond Ring (princess-cut lab-grown diamond set on its point, from 1 ct) and the Brushed Baguette Diamond Band (one baguette-cut lab-grown diamond). Each ring is also sold on its own.",
+    stone: "A matching pair in textured yellow gold with milgrain edges: the Princess Kite Brushed Diamond Ring (princess-cut lab-grown diamond set on its point, from 0.3 ct) and the Brushed Baguette Diamond Band (one baguette-cut lab-grown diamond). Each ring is also sold on its own.",
     stoneGroup: "Diamond",
     metals: YELLOW_GOLD_9K_METALS,
     metalCaratPrices: COUPLE_SET_PRICES,
     saleUsdOff: COUPLE_SET_SALE_USD_OFF,
     defaultMetal: "9k Yellow Gold",
     sizes: RING_SIZES,
-    carats: CARATS,
+    carats: COUPLE_RING_CARATS,
     images: [
       { src: "/images/stacks/princess-kite-couple/01-sku.webp", kind: "sku" },
       { src: "/images/stacks/princess-kite-couple/01-sku.webp", kind: "detail" },
@@ -4797,13 +4886,17 @@ const catalogItems: CatalogItem[] = [
   // ---- Three rings from the user's videos 207 / 239 / 252 (2026-12-15), SKUs approved by the user ----
   {
     // PRODUCT 133 — two-tone sixteen-stone eternity band (video 207): white gold band with edge rails, pairs of
-    // big round diamonds between chunky yellow gold X's that wrap round the band. Price is an assumption.
+    // big round diamonds between chunky yellow gold X's that wrap round the band.
+    // Sold by quote (user, 2026-12-16): the price depends on the band width and ring size the customer
+    // chooses, so the page shows "Price on request" and a quote form instead of a price and Add to Bag.
     slug: "sixteen-stone-x-diamond-eternity-band",
+    salePercentOff: 10, // the former sitewide 10% (the sale ended 2026-12-16; see finalPrices)
     name: "Sixteen-Stone X Diamond Eternity Band",
-    // Sale $999 is the 9K option; 14K is $300 more and 18K $500 more (user, 2026-12-15). $200 off each.
-    price: 1199, // 9K, the lowest option
-    metalPrices: { "9k White Gold": 1199, "14k White Gold": 1499, "18k White Gold": 1699 },
-    saleUsdOff: 200,
+    price: null,
+    quote: {
+      note: "Made in the band width and ring size you choose, so the price is quoted for your ring. Tell us your choices and we'll email your quote.",
+      fields: [{ key: "bandWidth", label: "Band width", placeholder: "e.g. 5 mm, or tell us the look you want" }],
+    },
     type: "Rings",
     ringStyle: "Statement",
     band: "Plain Band",
@@ -4823,7 +4916,7 @@ const catalogItems: CatalogItem[] = [
       "Sixteen round brilliant lab-grown diamonds, set in pairs between the X's",
       "Eight yellow gold X's wrapping round a white gold band with polished edge rails",
       "Full eternity: diamonds all the way round",
-      "Prices may vary with the current gold price and ring size.",
+      "Made in your band width and ring size; the price is quoted for your ring.",
     ],
     materials: ["9K, 14K or 18K white gold with yellow gold X's", "Lab-grown diamonds"],
     rank: 133,
@@ -4834,9 +4927,11 @@ const catalogItems: CatalogItem[] = [
     // diamonds between each (user, 2026-12-16: the stones are marquise, not oval; renamed and re-slugged). Price follows the sapphire blossom band — an assumption.
     slug: "rainbow-sapphire-marquise-band",
     name: "Rainbow Sapphire Marquise Band",
-    price: 899, // 9K, the lowest option
-    metalPrices: { "9k Yellow Gold": 899, "14k Yellow Gold": 1099, "18k Yellow Gold": 1299 }, // [to be confirmed]
-    saleUsdOff: 200,
+    price: null, // quoted per ring: the sapphire colours and the ring size are chosen for each order (user, 2026-12-16)
+    quote: {
+      note: "Made to order in the sapphire colours and ring size you choose, so the price is quoted for your ring. Tell us your choices and we'll email your quote.",
+      fields: [{ key: "stoneColours", label: "Sapphire colours", placeholder: "e.g. the rainbow as shown, or your own colours in order" }],
+    },
     type: "Rings",
     ringStyle: "Statement",
     band: "Plain Band",
@@ -4856,7 +4951,7 @@ const catalogItems: CatalogItem[] = [
       "A pair of tiny round lab-grown diamonds between every two sapphires",
       "Stones along the top half; plain polished band at the back",
       "Colour may vary slightly from stone to stone.",
-      "Prices may vary with the current gold price and ring size.",
+      "Made in your choice of sapphire colours and ring size; the price is quoted for your ring.",
     ],
     materials: ["9K, 14K or 18K yellow gold", "Multicolour sapphires", "Lab-grown diamonds"],
     rank: 134,
@@ -4873,7 +4968,62 @@ const labGrownName = (item: CatalogItem) => {
   if (item.stoneGroup !== "Diamond" && !/lab-grown diamond/i.test(item.stone)) return item.name;
   return item.name.replace(/\bDiamond/, "Lab-Grown Diamond");
 };
-export const catalog: CatalogItem[] = catalogItems.map((item) => ({ ...item, name: labGrownName(item) }));
+
+// ---------- Final prices ----------
+// Until 2026-12-16 the site ran a limited-time sale (10% off everything, or a piece's own salePercentOff /
+// caratSalePercentOff / saleUsdOff; saleExempt for none) shown against a struck-through list price. The user then
+// ended the promotion and kept every price at its sale level: the tables above still hold the old list prices and
+// each piece's reduction (their comments say "list" and "sale"), and finalPrices bakes the reduction into every price
+// field, exactly as the sale did (percentages rounded down to whole dollars; a surcharge reduced with the price it
+// joins under a percentage, left alone under a fixed amount). The exported catalog carries final prices only, and
+// nothing on the site discounts anything. Grade upgrades (DIAMOND_GRADES, gradeStepUsd) and set prices are not reduced.
+type Reduction = number | { usdOff: number };
+type ReductionFields = Pick<CatalogItem, "salePercentOff" | "caratSalePercentOff" | "saleUsdOff" | "saleExempt">;
+const reductionFor = (item: ReductionFields, carat?: string): Reduction => {
+  if (item.saleExempt) return 0;
+  if (item.saleUsdOff) return { usdOff: item.saleUsdOff };
+  return (carat && item.caratSalePercentOff?.[carat]) || item.salePercentOff || 0;
+};
+const reduced = (usd: number, r: Reduction): number =>
+  typeof r === "number" ? Math.floor((usd * (100 - r)) / 100) : Math.max(usd - r.usdOff, 0);
+const reducedSurcharge = (usd: number, r: Reduction): number => (typeof r === "number" ? reduced(usd, r) : usd);
+const mapValues = <T, U>(o: Record<string, T>, f: (v: T, k: string) => U): Record<string, U> =>
+  Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v, k)]));
+const PRICE_FIELDS = ["price", "metalPrices", "caratPrices", "metalCaratPrices", "sizePrices", "chainAddOn", "sizeSurcharges", "caratSizeSurcharges", "sizePieces"] as const;
+const REDUCTION_FIELDS = ["salePercentOff", "caratSalePercentOff", "saleUsdOff", "saleExempt"] as const;
+const finalPrices = (item: CatalogItem): CatalogItem => {
+  const r0 = reductionFor(item, item.carats?.[0]);
+  const rc = (carat?: string) => reductionFor(item, carat);
+  const out: CatalogItem = { ...item };
+  if (item.price !== null) out.price = reduced(item.price, r0);
+  if (item.metalPrices) out.metalPrices = mapValues(item.metalPrices, (p) => reduced(p, r0));
+  if (item.caratPrices) out.caratPrices = mapValues(item.caratPrices, (p, c) => reduced(p, rc(c)));
+  if (item.metalCaratPrices) out.metalCaratPrices = mapValues(item.metalCaratPrices, (t) => mapValues(t, (p, c) => reduced(p, rc(c))));
+  if (item.sizePrices) out.sizePrices = mapValues(item.sizePrices, (p) => reduced(p, rc()));
+  if (item.chainAddOn) out.chainAddOn = { ...item.chainAddOn, price: reduced(item.chainAddOn.price, rc()) };
+  if (item.sizeSurcharges) out.sizeSurcharges = mapValues(item.sizeSurcharges, (s) => reducedSurcharge(s, r0));
+  if (item.caratSizeSurcharges) out.caratSizeSurcharges = mapValues(item.caratSizeSurcharges, (t, c) => mapValues(t, (s) => reducedSurcharge(s, rc(c))));
+  if (item.sizePieces) out.sizePieces = mapValues(item.sizePieces, (ps) => ps.map((p) => ({ ...p, price: reduced(p.price, rc()) })));
+  for (const f of REDUCTION_FIELDS) delete out[f];
+  return out;
+};
+// A stone option's overrides are reduced as the piece sold with that stone (its own reduction over the piece's),
+// and carry every price field whose final figure differs from the piece's own.
+const finalItem = (item: CatalogItem): CatalogItem => {
+  const base = finalPrices(item);
+  if (!item.stoneOptions) return base;
+  const stoneOptions = item.stoneOptions.map((o) => {
+    const merged = finalPrices({ ...item, ...o.overrides });
+    const overrides: Partial<CatalogItem> = { ...o.overrides };
+    for (const f of REDUCTION_FIELDS) delete overrides[f];
+    for (const f of PRICE_FIELDS) {
+      if (f in o.overrides || JSON.stringify(merged[f]) !== JSON.stringify(base[f])) Object.assign(overrides, { [f]: merged[f] });
+    }
+    return { ...o, overrides };
+  });
+  return { ...base, stoneOptions };
+};
+export const catalog: CatalogItem[] = catalogItems.map((item) => finalItem({ ...item, name: labGrownName(item) }));
 
 export const jewelryTypes: JewelryType[] = ["Rings", "Bracelets", "Necklaces", "Earrings"];
 
@@ -4945,13 +5095,26 @@ export const optionPrice = (item: CatalogItem, metal: string, carat: string, siz
   const surcharge = size ? (item.caratSizeSurcharges?.[carat]?.[size] ?? item.sizeSurcharges?.[size] ?? 0) : 0;
   return base === null ? null : base + surcharge;
 };
+/** The set price of a ring with set pricing, for the metal and carat; null when it has none. */
+export const setOptionPrice = (item: CatalogItem, metal: string, carat: string): number | null => {
+  const t = item.setPrices;
+  if (!t) return null;
+  const forMetal = t[metal];
+  if (forMetal === undefined) return null;
+  if (typeof forMetal === "number") return forMetal;
+  return forMetal[carat] ?? null;
+};
+/** The lowest set price of a ring with set pricing (its default metal, first carat). */
+export const lowestSetPrice = (item: CatalogItem): number | null =>
+  setOptionPrice(item, item.defaultMetal ?? item.metals[0] ?? "", item.carats?.[0] ?? "");
 
 // ---------- Choose Your Diamond (colour / clarity of the centre stone) ----------
 // Every lab-grown diamond piece whose main stone is 0.5 ct or more (user, 2026-12-14) offers the
 // centre stone in three grades. Signature is the grade every price already assumes (D colour,
 // VVS2 clarity on every diamond, user 2026-12-14, as the product copy says); the upgrades add a
 // per-carat amount for every carat of main stone in the option (a pair of 1 ct studs upgrades
-// 2 ct), or a flat amount per step on pieces with gradeStepUsd. Fancy-colour pieces (yellow, pink,
+// 2 ct), or a flat amount per step on pieces with gradeStepUsd; every upgrade fee was halved on 2026-12-16
+// (user: "钻石升级费变成原来的一半", Premium $120 → $60 and Flawless $260 → $130 per carat). Fancy-colour pieces (yellow, pink,
 // blue centres) keep their colour and offer the clarity steps only.
 export interface DiamondGrade {
   id: string; // in bag line ids: "<slug>|<initial>|<metal>|<carat>|<size>|<grade>"
@@ -4964,8 +5127,8 @@ export interface DiamondGrade {
 }
 export const DIAMOND_GRADES: DiamondGrade[] = [
   { id: "signature", name: "Signature", color: "D", clarity: "VVS2", note: "Best value", perCarat: 0, recommended: true },
-  { id: "premium", name: "Premium", color: "D", clarity: "VVS1", note: "Most colorless", perCarat: 120 },
-  { id: "flawless", name: "Flawless", color: "D", clarity: "IF", note: "Internally flawless", perCarat: 260 },
+  { id: "premium", name: "Premium", color: "D", clarity: "VVS1", note: "Most colorless", perCarat: 60 },
+  { id: "flawless", name: "Flawless", color: "D", clarity: "IF", note: "Internally flawless", perCarat: 130 },
 ];
 export const DEFAULT_GRADE = DIAMOND_GRADES[0].id;
 export const diamondGrade = (id: string) => DIAMOND_GRADES.find((g) => g.id === id);

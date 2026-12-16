@@ -70,7 +70,7 @@ const sections: PolicySection[] = [
   },
   {
     title: "Quality Concerns",
-    blocks: [SALE_POLICY.quality],
+    blocks: [SALE_POLICY.quality, "Optional after-sales care is available through Wells Care+, our paid service plan added with your jewelry at checkout; its terms are at /wells-care. There is no separate manufacturing warranty."],
   },
   {
     title: "Custom Orders",

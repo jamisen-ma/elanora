@@ -21,6 +21,7 @@ const groups: { title: string; links: { label: string; href: string; external?: 
     links: [
       { label: "Shipping", href: "/shipping-returns" },
       { label: "Returns & Order Policy", href: "/shipping-returns#returns" },
+      { label: "Wells Care+", href: "/wells-care" },
       { label: "Track Your Order", href: "/track-order" },
       { label: "Size Guide", href: "/size-guide" },
       { label: "FAQ", href: "/faq" },

@@ -3,16 +3,17 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useCart } from "@/context/CartContext";
 import { CARAT_LEAD_TIME, DEFAULT_GRADE, diamondGrade, formatUSD, gradeSpec, gradeSurcharge, gradeableCarats, optionPrice, productionWeeks, withStone, type CatalogItem } from "@/data/catalog";
-import { percentOffFor, salePrice, type Discount } from "@/data/promo";
 import { useMetal } from "./MetalContext";
 import ShapeSelector, { type ShapeOption } from "./ShapeSelector";
 import Link from "next/link";
 import { designHref, settingForSlug, SHAPES, type Shape } from "@/data/ringDesign";
 import NecklaceLengthGuide from "./NecklaceLengthGuide";
 import NameQuote from "./NameQuote";
+import QuoteRequest from "./QuoteRequest";
 import ShipEstimate from "./ShipEstimate";
 import DiamondGrades from "./DiamondGrades";
 import { trackEvent } from "@/components/Analytics";
+import { WELLS_CARE, careTierCents } from "@/data/wellsCare";
 
 
 // Piece configurator: Shape (for pieces made in several stone shapes), Stone (for pieces sold with a choice of
@@ -35,9 +36,7 @@ const swatchFor = (name: string) => {
 
 export default function ProductPurchase({ item: base, shapes = [] }: { item: CatalogItem; shapes?: ShapeOption[] }) {
   // Option, summary and button prices show the sale price (the catalogue keeps the original).
-  const offer = (usd: number, percentOff: Discount) => salePrice(usd, percentOff);
-  const formatSale = (item: CatalogItem, usd: number, carat?: string) => formatUSD(offer(usd, percentOffFor(item, carat)));
-  const { addItem } = useCart();
+  const { addItem, addCare } = useCart();
   const { metal, setMetal, size, setSize, carat: chosenCarat, setCarat, stone, setStone, grade, setGrade } = useMetal();
   // The piece as sold with the chosen stone (the piece itself until one is chosen).
   const item = withStone(base, stone);
@@ -59,6 +58,8 @@ export default function ProductPurchase({ item: base, shapes = [] }: { item: Cat
   const [withChain, setWithChain] = useState(false);
   const [chainLength, setChainLength] = useState("");
   const [initial, setInitial] = useState("");
+  // Wells Care+ (data/wellsCare.ts): one plan per piece of jewelry, added as its own bag line with the piece.
+  const [withCare, setWithCare] = useState(false);
   const [added, setAdded] = useState(false);
 
   const needsSize = !!item.sizes?.length;
@@ -74,13 +75,28 @@ export default function ProductPurchase({ item: base, shapes = [] }: { item: Cat
   const needsInitial = !!item.initials?.length;
   const ready =
     !needsStone && item.price !== null && (!needsSize || !!size) && (!needsInitial || !!initial) && (!withChain || !!chainLength);
+  // Wells Care+ for what is being added: lab-grown diamond pieces only, priced by the tier of each piece's price
+  // (options that stand for separate pieces, `sizePieces`, add each piece as its own line, each with its own plan).
+  // null = not offered for this piece / selection.
+  const carePieces = item.sizePieces?.[size];
+  const careCents = (() => {
+    if (item.stoneGroup !== "Diamond") return null;
+    if (carePieces) {
+      const each = carePieces.map((p) => careTierCents(p.price * 100));
+      return each.every((c): c is number => c !== null) ? each.reduce((s, c) => s + c, 0) : null;
+    }
+    return unitPrice === null ? null : careTierCents(unitPrice * 100);
+  })();
+  const careUsd = careCents === null ? 0 : careCents / 100;
+  // What the add-ons add to the button price: the chain and the Care+ plan(s).
+  const addOns = (chain && withChain && chainLength ? chain.price : 0) + (withCare && careCents !== null ? careUsd : 0);
 
   const add = () => {
     if (!ready || unitPrice === null) return;
     // Options that stand for separate pieces add each piece as its own bag line.
     const pieces = item.sizePieces?.[size];
     if (pieces) {
-      for (const piece of pieces)
+      for (const piece of pieces) {
         addItem({
           id: `${item.slug}|${piece.name}`,
           slug: item.slug,
@@ -94,15 +110,23 @@ export default function ProductPurchase({ item: base, shapes = [] }: { item: Cat
           featured: false,
           stripePriceId: "",
         });
-      trackEvent("add_to_bag", { product: item.slug, value: pieces.reduce((s, p) => s + p.price, 0), option: size });
+        if (withCare && careCents !== null) addCare(`${item.slug}|${piece.name}`);
+      }
+      trackEvent("add_to_bag", {
+        product: item.slug,
+        value: pieces.reduce((s, p) => s + p.price, 0) + (withCare ? careUsd : 0),
+        option: size,
+        ...(withCare ? { with_care: true } : {}),
+      });
       setAdded(true);
       setTimeout(() => setAdded(false), 2000);
       return;
     }
     const variant = [initial && `Initial ${initial}`, metal, carat, size, gradeLine, item.priceUnit].filter(Boolean).join(" / ");
+    // an upgraded diamond grade is a sixth part of the line id; the included grade keeps the five-part id
+    const lineId = `${item.slug}|${initial}|${metal}|${carat}|${size}${gradeLine ? `|${gradeId}` : ""}`;
     addItem({
-      // an upgraded diamond grade is a sixth part of the line id; the included grade keeps the five-part id
-      id: `${item.slug}|${initial}|${metal}|${carat}|${size}${gradeLine ? `|${gradeId}` : ""}`,
+      id: lineId,
       slug: item.slug,
       name: variant ? `${item.name} — ${variant}` : item.name,
       price: unitPrice * 100,
@@ -128,10 +152,12 @@ export default function ProductPurchase({ item: base, shapes = [] }: { item: Cat
         featured: false,
         stripePriceId: "",
       });
+    if (withCare && careCents !== null) addCare(lineId);
     trackEvent("add_to_bag", {
       product: item.slug,
-      value: unitPrice + (chain && withChain && chainLength ? chain.price : 0),
+      value: unitPrice + (chain && withChain && chainLength ? chain.price : 0) + (withCare ? careUsd : 0),
       ...(chain && withChain && chainLength ? { with_chain: true } : {}),
+      ...(withCare ? { with_care: true } : {}),
     });
     setAdded(true);
     setTimeout(() => setAdded(false), 2000);
@@ -167,7 +193,7 @@ export default function ProductPurchase({ item: base, shapes = [] }: { item: Cat
           <div role="radiogroup" aria-label="Center stone" className="mt-2.5 grid grid-cols-2 gap-2">
             {stoneOptions.map((o) => {
               const v = withStone(base, o.name);
-              const from = v.price === null ? null : offer(v.price, percentOffFor(v, v.carats?.[0]));
+              const from = v.price;
               return (
                 <button
                   key={o.name}
@@ -273,7 +299,7 @@ export default function ProductPurchase({ item: base, shapes = [] }: { item: Cat
                 label={item.caratLabel ?? (caratPriced ? `${centreStone} carat weight` : "Carat weight")}
                 value={carat}
                 options={item.carats!}
-                note={caratPriced ? (o) => formatSale(item, optionPrice(item, metal, o, size) ?? 0, o) : CARAT_LEAD_TIME}
+                note={caratPriced ? (o) => formatUSD(optionPrice(item, metal, o, size) ?? 0) : CARAT_LEAD_TIME}
                 full={!needsSize || stacked}
                 onChange={setCarat}
               />
@@ -283,7 +309,7 @@ export default function ProductPurchase({ item: base, shapes = [] }: { item: Cat
             <div className={hasCarats && !stacked ? "" : "col-span-2"}>
               <p className="mb-1.5 text-[15px] leading-tight">{sizeLabel}</p>
               {hasLengthGuide ? (
-                <LengthListbox label={sizeLabel} value={size} options={item.sizes!} prices={item.sizePrices && Object.fromEntries(Object.entries(item.sizePrices).map(([k, v]) => [k, offer(v, percentOffFor(item))]))} onChange={setSize} />
+                <LengthListbox label={sizeLabel} value={size} options={item.sizes!} prices={item.sizePrices} onChange={setSize} />
               ) : (
                 <div className="relative">
                   <select
@@ -297,9 +323,9 @@ export default function ProductPurchase({ item: base, shapes = [] }: { item: Cat
                     {item.sizes!.map((s) => (
                       <option key={s} value={s}>
                         {item.sizeSurcharges || item.caratSizeSurcharges
-                          ? `${s} — ${formatSale(item, optionPrice(item, metal, carat, s) ?? 0, carat)}`
+                          ? `${s} — ${formatUSD(optionPrice(item, metal, carat, s) ?? 0)}`
                           : item.sizePrices?.[s] !== undefined
-                            ? `${s} — ${formatSale(item, item.sizePrices[s])}`
+                            ? `${s} — ${formatUSD(item.sizePrices[s])}`
                             : s}
                       </option>
                     ))}
@@ -317,7 +343,9 @@ export default function ProductPurchase({ item: base, shapes = [] }: { item: Cat
         <DiamondGrades item={item} metal={metal} carat={carat} size={size} grade={grade} onChange={setGrade} />
       )}
 
-      {item.customName ? (
+      {item.quote ? (
+        <QuoteRequest item={item} metal={metal} size={size} />
+      ) : item.customName ? (
         <NameQuote item={item} metal={metal} size={size} />
       ) : (
         <>
@@ -346,7 +374,7 @@ export default function ProductPurchase({ item: base, shapes = [] }: { item: Cat
           )}
           <div className="mt-1 flex justify-between gap-4 font-medium">
             <dt>Price</dt>
-            <dd>{unitPrice !== null ? formatSale(item, unitPrice, carat) : "—"}</dd>
+            <dd>{unitPrice !== null ? formatUSD(unitPrice) : "—"}</dd>
           </div>
           {!item.hideCaratTotal && !(size && item.caratWeights?.[carat]?.[size]) && (
             <p className="mt-1.5 text-[13px] text-[#1d1d1f]/60">Total carat weight varies with bracelet length.</p>
@@ -365,7 +393,7 @@ export default function ProductPurchase({ item: base, shapes = [] }: { item: Cat
               />
               Add a {metalLabel(chainMetal)} chain
             </span>
-            <span className="text-[#1d1d1f]/70">+{formatSale(item, chain.price)}</span>
+            <span className="text-[#1d1d1f]/70">+{formatUSD(chain.price)}</span>
           </label>
           {withChain && (
             <div className="mt-2.5">
@@ -375,6 +403,48 @@ export default function ProductPurchase({ item: base, shapes = [] }: { item: Cat
           )}
           <p className="mt-2 text-[13px] text-[#1d1d1f]/60">Pendant only unless you add the chain. The chain is available only with the pendant.</p>
         </div>
+      )}
+
+      {/* Wells Care+ add-on card (lab-grown diamond pieces only): tier price, term and the three core services;
+          the plan is its own bag line (data/wellsCare.ts). */}
+      {careCents !== null && (
+      <div className="border-b border-[#1d1d1f]/15 py-3">
+        <label className="flex cursor-pointer items-start gap-2.5">
+          <input
+            type="checkbox"
+            checked={withCare}
+            onChange={(e) => setWithCare(e.target.checked)}
+            className="mt-[3px] h-4 w-4 accent-[#8a7358]"
+          />
+          <span className="min-w-0 flex-1">
+            <span className="flex items-baseline justify-between gap-3 text-[15px] leading-tight">
+              <span>Add {WELLS_CARE.name}</span>
+              <span className="whitespace-nowrap text-[#1d1d1f]/70">+{formatUSD(careUsd)}</span>
+            </span>
+            <span className="mt-1 block text-[13px] leading-[1.5] text-[#1d1d1f]/60">
+              Optional service plan · {WELLS_CARE.term}
+            </span>
+          </span>
+        </label>
+        <ul className="mt-2.5 space-y-1.5 pl-[26px] text-[13px] leading-[1.5] text-[#1d1d1f]/70">
+          {WELLS_CARE.benefits.map((b) => (
+            <li key={b.title} className="flex items-start gap-2">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden className="mt-[4px] flex-shrink-0 text-[#8a7358]">
+                <path d="M2 6.2l2.6 2.6L10 3.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span>
+                <span className="text-[#1d1d1f]">{b.title}.</span> {b.short}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 pl-[26px] text-[13px] leading-[1.5] text-[#1d1d1f]/60">
+          Not a warranty: every service is inspected and approved first, and chargeable work is quoted before it begins.{" "}
+          <Link href={WELLS_CARE.href} className="underline underline-offset-4 hover:text-[#1d1d1f]">
+            Full terms
+          </Link>
+        </p>
+      </div>
       )}
 
       <button
@@ -387,8 +457,8 @@ export default function ProductPurchase({ item: base, shapes = [] }: { item: Cat
           ? "Choose a Stone"
           : added
           ? "Added to Bag"
-          : chain && withChain && unitPrice !== null
-            ? `Add to Bag — ${formatUSD(offer(unitPrice, percentOffFor(item, carat)) + offer(chain.price, percentOffFor(item)))}`
+          : addOns > 0 && unitPrice !== null
+            ? `Add to Bag — ${formatUSD(unitPrice + addOns)}`
             : "Add to Bag"}
       </button>
       {/* carat choices without their own prices carry the longer lead time (CARAT_LEAD_TIME); moissanite pieces 1–2 weeks */}

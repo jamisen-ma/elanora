@@ -3,14 +3,14 @@
 import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { formatUSD, optionPrice, productHref, productionWeeks, type CatalogItem } from "@/data/catalog";
-import { percentOffFor, salePrice } from "@/data/promo";
+import { formatUSD, optionPrice, productHref, productionWeeks, setOptionPrice, type CatalogItem } from "@/data/catalog";
+import { setPriceApplies } from "@/data/setPricing";
 import { useCart } from "@/context/CartContext";
 import { trackEvent } from "@/components/Analytics";
 import type { RingStack } from "@/data/stacks";
 
 // The stack configurator, shown on a set product's page (after a Pride Diamonds reference, user 2026-12-14): one row per ring with a tick
-// box, its SKU thumbnail, name, a short spec line, the sale price and a "Customize" link to its own page;
+// box, its SKU thumbnail, name, a short spec line, the price and a "Customize" link to its own page;
 // then one Metal and one Ring Size shared by every ring, and "Add N rings to bag · $total". Each ticked
 // ring goes into the bag as its own line, with the same line id its product page would give it, so
 // a ring added here and the same ring added from its page merge into one line.
@@ -27,14 +27,19 @@ export default function StackSet({ stack, rings }: { stack: RingStack; rings: Ca
   const [ticked, setTicked] = useState<Record<string, boolean>>(Object.fromEntries(rings.map((r) => [r.slug, true])));
   const [added, setAdded] = useState(false);
 
+  const chosen = rings.filter((r) => ticked[r.slug]);
+  const chosenSlugs = chosen.map((r) => r.slug);
   // Each ring at the chosen metal, its first carat (the engagement ring's 1 ct) and the chosen size:
-  // the list price (what the bag line carries; the bag takes the sale off itself) and the sale price shown here.
+  // the list price (what the bag line carries; the bag prices it itself the same way) and the price shown here —
+  // the ring's set price when the main ring and a band are both ticked (data/setPricing.ts), else its list price.
   const listPriceOf = (r: CatalogItem) => optionPrice(r, metal, r.carats?.[0] ?? "", size);
+  const setPriceOf = (r: CatalogItem) => (setPriceApplies(r.slug, chosenSlugs) ? setOptionPrice(r, metal, r.carats?.[0] ?? "") : null);
   const priceOf = (r: CatalogItem) => {
     const list = listPriceOf(r);
-    return list === null ? null : salePrice(list, percentOffFor(r, r.carats?.[0] ?? ""));
+    if (list === null) return null;
+    return setPriceOf(r) ?? list;
   };
-  const chosen = rings.filter((r) => ticked[r.slug]);
+  const hasSetPrices = rings.some((r) => r.setPrices);
   // The set takes as long as its slowest ring (moissanite rings 1–2 weeks, diamond rings 2–8).
   const setWeeks = rings.map(productionWeeks).reduce((a, b) => (b[1] > a[1] ? b : a), productionWeeks(rings[0] ?? { stoneGroup: "Diamond" }));
   const total = chosen.reduce((sum, r) => sum + (priceOf(r) ?? 0), 0);
@@ -44,7 +49,7 @@ export default function StackSet({ stack, rings }: { stack: RingStack; rings: Ca
     if (!ready) return;
     for (const r of chosen) {
       const carat = r.carats?.[0] ?? "";
-      const unit = listPriceOf(r); // list price: the bag applies the ring's own sale (promo.percentOffForLine)
+      const unit = listPriceOf(r); // list price: the bag applies the set price itself (data/setPricing.ts)
       if (unit === null) continue;
       const variant = [metal, carat, size].filter(Boolean).join(" / ");
       addItem({
@@ -72,6 +77,8 @@ export default function StackSet({ stack, rings }: { stack: RingStack; rings: Ca
         {rings.map((r) => {
           const on = !!ticked[r.slug];
           const price = priceOf(r);
+          const list = listPriceOf(r);
+          const atSetPrice = on && setPriceOf(r) !== null && list !== null && list !== price;
           const spec = [r.carats?.[0] && `${r.carats[0]} lab-grown ${r.shape?.toLowerCase() ?? ""} diamond`.replace(/\s+/g, " "), metalLabel(metal), r.details.find((d) => d.startsWith("Band width"))?.replace("Band width: about ", "")]
             .filter(Boolean)
             .join(" · ");
@@ -98,7 +105,10 @@ export default function StackSet({ stack, rings }: { stack: RingStack; rings: Ca
                   Customize
                 </Link>
               </div>
-              <p className={`shrink-0 font-sans text-[16px] ${on ? "" : "opacity-45"}`}>{price === null ? "—" : formatUSD(price)}</p>
+              <p className={`shrink-0 text-right font-sans text-[16px] ${on ? "" : "opacity-45"}`}>
+                {price === null ? "—" : formatUSD(price)}
+                {atSetPrice && <span className="ml-1.5 text-[13px] text-[#6e6e73] line-through">{formatUSD(list!)}</span>}
+              </p>
             </li>
           );
         })}
@@ -141,6 +151,9 @@ export default function StackSet({ stack, rings }: { stack: RingStack; rings: Ca
       </div>
 
       <p className="mt-3 text-[13px] text-[#6e6e73]">Every ring in the set is made in the same metal and size. Open a ring to choose it differently.</p>
+      {hasSetPrices && (
+        <p className="mt-1.5 text-[13px] text-[#6e6e73]">Set prices apply when the {rings[0]?.name ?? "main ring"} is bought with any band of the set; on its own each ring is its regular price.</p>
+      )}
 
       <button
         type="button"

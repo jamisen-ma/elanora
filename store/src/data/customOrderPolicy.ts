@@ -9,7 +9,8 @@
 // Nothing more is due before shipment. Custom pieces are final sale, without affecting rights
 // regarding a confirmed quality issue or under applicable law.
 // Every piece in the shop is also made to order, so no piece can be returned or exchanged
-// (user, 2026-11-14). Repairs for damaged or faulty pieces are not described for now (user, 2026-11-14).
+// (user, 2026-11-14). Paid after-sales care is Wells Care+ (data/wellsCare.ts, /wells-care); there is no
+// manufacturing warranty on the site (user, 2026-12-16).
 
 export const CUSTOM_POLICY = {
   inquiry: "Sending a request is free and does not place an order.",

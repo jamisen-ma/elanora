@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { DEFAULT_GRADE, DIAMOND_GRADES, formatUSD, gradeSpec, gradeSurcharge, optionPrice, type CatalogItem } from "@/data/catalog";
-import { percentOffFor, salePrice } from "@/data/promo";
 
 // CHOOSE YOUR DIAMOND (user, 2026-12-14, after a Grown Brilliance-style reference): on every
 // lab-grown diamond piece whose main stone is 0.5 ct or more, the centre stone's colour / clarity
@@ -27,7 +26,7 @@ export default function DiamondGrades({
   const [open, setOpen] = useState(false);
   const current = grade || DEFAULT_GRADE;
   const base = optionPrice(item, metal, carat, size);
-  const priceAt = (id: string) => (base === null ? null : salePrice(base + gradeSurcharge(item, carat, id), percentOffFor(item, carat)));
+  const priceAt = (id: string) => (base === null ? null : base + gradeSurcharge(item, carat, id));
   // "1ct" / "1.0ct each" from the carat option, or the fixed main-stone weight on pieces without carat options
   const caratWord = carat ? carat.replace(/^Approx\.\s*/i, "").replace(/\s*ct\b/i, "ct") : item.centerCarat ? `${item.centerCarat}ct` : "";
   const cards = DIAMOND_GRADES.slice(0, 2);

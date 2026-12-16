@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { FromSalePrice } from "@/components/SalePrice";
+import { FromPrice } from "@/components/Price";
 import Image from "next/image";
 import Link from "next/link";
 import { colorImage, type ICColor } from "@/data/inColor";
@@ -259,7 +259,7 @@ export function SignaturePieces() {
       <ProductFrame src={p.images[0]?.src} alt={p.name} hoverSrc={onBodyImage(p)} priority={i < 5} sizes={sizes} />
       <div className="mt-3 sm:mt-4">
         <h3 className={`${productSerif.className} text-[15px] font-normal leading-snug tracking-[-0.01em] sm:text-[17px]`}>{p.name}</h3>
-        <p className="mt-1.5 text-[14px] text-[#6e6e73] [&>span]:justify-start sm:text-[15px]"><FromSalePrice item={p} /></p>
+        <p className="mt-1.5 text-[14px] text-[#6e6e73] [&>span]:justify-start sm:text-[15px]"><FromPrice item={p} /></p>
       </div>
     </Link>
   );

@@ -2,8 +2,7 @@
 // schema.org Product data (price range, availability, brand) for Google rich results.
 
 import type { CatalogItem } from "@/data/catalog";
-import { productHref } from "@/data/catalog";
-import { percentOffFor, salePrice } from "@/data/promo";
+import { priceOnRequest, productHref } from "@/data/catalog";
 import { SITE_NAME, absoluteUrl } from "./site";
 
 const TYPE_NOUN: Record<CatalogItem["type"], string> = {
@@ -51,11 +50,11 @@ function allStills(item: CatalogItem): string[] {
   return [...new Set(sets.flat().filter((i) => i.kind !== "video").map((i) => i.src))];
 }
 
-/** Lowest and highest price a customer actually pays (launch-sale prices), in whole USD. */
+/** Lowest and highest price a customer actually pays, in whole USD. */
 export function productPriceRange(item: CatalogItem): { low: number; high: number } | null {
-  if (item.customName || item.price === null) return null;
+  if (priceOnRequest(item) || item.price === null) return null;
   const prices: number[] = [];
-  const add = (usd: number, carat?: string) => prices.push(salePrice(usd, percentOffFor(item, carat)));
+  const add = (usd: number) => prices.push(usd);
   const maxSurcharge = Math.max(
     0,
     ...Object.values(item.sizeSurcharges ?? {}),
@@ -63,9 +62,9 @@ export function productPriceRange(item: CatalogItem): { low: number; high: numbe
   );
   if (item.metalCaratPrices) {
     for (const byCarat of Object.values(item.metalCaratPrices))
-      for (const [carat, p] of Object.entries(byCarat)) add(p, carat);
+      for (const p of Object.values(byCarat)) add(p);
   } else if (item.caratPrices) {
-    for (const [carat, p] of Object.entries(item.caratPrices)) add(p, carat);
+    for (const p of Object.values(item.caratPrices)) add(p);
   } else if (item.metalPrices) {
     Object.values(item.metalPrices).forEach((p) => add(p));
   } else if (item.sizePrices) {
@@ -76,10 +75,7 @@ export function productPriceRange(item: CatalogItem): { low: number; high: numbe
   if (!prices.length) return null;
   const low = Math.min(...prices);
   const highBase = Math.max(...prices);
-  // Size surcharges are discounted with the rest of the price (a fixed-dollar discount was already
-  // taken off the base price, so the surcharge is added as is).
-  const discount = percentOffFor(item);
-  const high = maxSurcharge ? highBase + (typeof discount === "number" ? salePrice(maxSurcharge, discount) : maxSurcharge) : highBase;
+  const high = highBase + maxSurcharge;
   return { low, high };
 }
 

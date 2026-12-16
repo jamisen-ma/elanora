@@ -1,15 +1,20 @@
 import Stripe from "stripe";
 import { NextResponse } from "next/server";
-import { diamondGrade, getCatalogItem, gradeSpec, gradeSurcharge, gradeableCarats, optionPrice, variantForOptions } from "@/data/catalog";
+import { diamondGrade, getCatalogItem, gradeSpec, gradeSurcharge, gradeableCarats, optionPrice, variantForOptions, priceOnRequest } from "@/data/catalog";
 import { getAllProducts } from "@/data/products";
 import { settingForSlug } from "@/data/ringDesign";
-import { percentOffForLine, salePriceCents } from "@/data/promo";
+import { setPriceCentsForLine } from "@/data/setPricing";
+import { countPieces, multiBuyPercent, multiBuyUnitCents } from "@/data/multiBuy";
+import { careEligible, careLineName, careTierCents, isCareLine, protectedLineId } from "@/data/wellsCare";
 import { sourceOf, visitorIdFrom } from "@/lib/visitor";
 
 // Stripe Checkout. The browser sends only bag line ids and quantities; every price is worked out
 // here from the catalogue, so a tampered bag can never change what the customer is charged.
-// The sale (10% off, or a series' own discount) is applied to every line here, for every order
-// (the sale code was dropped on 2026-11-27).
+// Set prices (a ring stack's main ring with a band) and the multi-buy discount (10% off two pieces, 15% off
+// three or more; data/multiBuy.ts) are applied to every line here, for every order. A Wells Care+ line
+// ("care+|<line id>", data/wellsCare.ts) is priced by the tier of the piece's list price, sold only with the
+// lab-grown diamond line it protects and never in more units than it; it neither counts for nor gets the
+// multi-buy discount.
 // Line items use inline `price_data`, so no products or prices need to be created in Stripe.
 
 const SHIPPING_RATE = 999; // cents — "$9.99"; free for members (customers who join with their email)
@@ -33,6 +38,16 @@ const has = (list: string[] | undefined, v: string) => !list?.length ? v === "" 
 
 // Resolve one bag line id (as built in ProductPurchase / AddToCartButton) to its name and price.
 function priceLine(id: string): PricedLine | null {
+  // Wells Care+ for one jewelry line: the plan tier for the piece's list price, named after the piece (which
+  // must itself be sellable and be lab-grown diamond jewelry).
+  const protectedId = protectedLineId(id);
+  if (protectedId !== null) {
+    if (!careEligible(protectedId)) return null;
+    const piece = priceLine(protectedId);
+    const unitAmount = piece ? careTierCents(piece.unitAmount) : null;
+    return piece && unitAmount !== null ? { id, name: careLineName(piece.name), unitAmount, image: piece.image } : null;
+  }
+
   const parts = id.split("|");
   const item = getCatalogItem(parts[0]);
 
@@ -45,7 +60,7 @@ function priceLine(id: string): PricedLine | null {
   // Engagement settings and personalised pieces are quoted, never sold through the bag. A setting
   // with its own prices (the solitaires, by metal and carat) is sold directly, as on its product page.
   const sold = !!(item.metalCaratPrices || item.caratPrices);
-  if (item.customName || (!sold && settingForSlug(item.slug)) || item.price === null) return null;
+  if (priceOnRequest(item) || (!sold && settingForSlug(item.slug)) || item.price === null) return null;
   const image = item.images[0]?.src;
 
   // Pendant chain add-on: slug|chain|<metal>|<length>
@@ -108,8 +123,15 @@ export async function POST(request: Request) {
           { status: 400 }
         );
       }
-      const unitAmount = salePriceCents(line.unitAmount, percentOffForLine(line.id));
-      lines.push({ line: { ...line, unitAmount }, quantity });
+      lines.push({ line, quantity });
+    }
+    // Set price per line, knowing every line in the order (a set price needs the stack's main ring and a band
+    // together), then the multi-buy percentage on every piece not already at a set price.
+    const lineIds = lines.map((l) => l.line.id);
+    const percent = multiBuyPercent(countPieces(lines.map((l) => ({ id: l.line.id, quantity: l.quantity }))));
+    for (const l of lines) {
+      const setCents = setPriceCentsForLine(l.line.id, lineIds);
+      l.line = { ...l.line, unitAmount: multiBuyUnitCents(l.line.id, setCents ?? l.line.unitAmount, setCents !== null, percent) };
     }
 
     // A chain add-on is sold only with its pendant: never more chains than pendants of that piece.
@@ -122,6 +144,17 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "A chain in your bag needs its pendant. Please add the pendant again." }, { status: 400 });
       }
     }
+
+    // Wells Care+ is sold only with the piece it protects, one plan per unit of that piece.
+    for (const l of lines) {
+      const protectedId = protectedLineId(l.line.id);
+      if (protectedId === null) continue;
+      const piece = lines.find((x) => x.line.id === protectedId);
+      if (!piece || l.quantity > piece.quantity) {
+        return NextResponse.json({ error: "Wells Care+ in your bag needs the piece it covers. Please add the piece again." }, { status: 400 });
+      }
+    }
+    const careUnits = lines.filter((l) => isCareLine(l.line.id)).reduce((n, l) => n + l.quantity, 0);
 
     // Members (customers who join with their email at checkout) ship free.
     const member = typeof memberEmail === "string" && EMAIL.test(memberEmail.trim()) ? memberEmail.trim().toLowerCase() : null;
@@ -137,7 +170,8 @@ export async function POST(request: Request) {
       utm_medium: s("utm_medium"),
       visitor_id: (await visitorIdFrom(request.headers)) ?? "",
       member: member ? "yes" : "",
-      launch_offer: "yes", // every order is at sale prices since 2026-11-27
+      multi_buy: percent ? `${percent}% off` : "", // the multi-buy discount this order earned (data/multiBuy.ts)
+      wells_care: careUnits ? `${careUnits}` : "", // how many pieces in this order carry Wells Care+ (data/wellsCare.ts)
     };
 
     const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
@@ -149,7 +183,7 @@ export async function POST(request: Request) {
         quantity,
         price_data: {
           currency: "usd",
-          unit_amount: line.unitAmount, // sale price
+          unit_amount: line.unitAmount, // list or set price, after the multi-buy discount
           product_data: {
             name: line.name,
             metadata: { line_id: line.id },
@@ -168,7 +202,7 @@ export async function POST(request: Request) {
         },
       ],
       phone_number_collection: { enabled: true },
-      // No promotion codes during the launch sale: the sale price is the only offer, so offers never stack.
+      // No promotion codes: every price is final.
       // Turn on once Stripe Tax is activated in the Dashboard (Settings → Tax).
       automatic_tax: { enabled: process.env.STRIPE_AUTOMATIC_TAX === "true" },
       success_url: `${origin}/checkout?success=true&session_id={CHECKOUT_SESSION_ID}`,

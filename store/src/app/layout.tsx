@@ -3,9 +3,9 @@ import { Alegreya_Sans } from "next/font/google";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { CartProvider } from "@/context/CartContext";
+import AnnouncementBar from "@/components/AnnouncementBar";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import PromoBanner from "@/components/PromoBanner";
 import SiteChrome from "@/components/SiteChrome";
 import CustomAnalytics from "@/components/Analytics";
 import { SITE_NAME, SITE_URL } from "@/lib/site";
@@ -94,7 +94,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd) }} />
         <CartProvider>
-          <SiteChrome banner={<PromoBanner />} header={<Header />} footer={<Footer />}>
+          <SiteChrome banner={<AnnouncementBar />} header={<Header />} footer={<Footer />}>
             {children}
           </SiteChrome>
         </CartProvider>

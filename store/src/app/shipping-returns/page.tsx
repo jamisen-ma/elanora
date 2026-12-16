@@ -129,6 +129,10 @@ export default function ShippingReturnsPage() {
             </p>
             <p>{SALE_POLICY.quality}</p>
             <p>
+              Optional after-sales care for your piece is available through{" "}
+              <Link href="/wells-care" className="text-foreground underline underline-offset-4">Wells Care+</Link>, added with your jewelry at checkout.
+            </p>
+            <p>
               Full terms:{" "}
               <Link href="/terms" className="text-foreground underline underline-offset-4">Terms of Sale</Link>.
             </p>

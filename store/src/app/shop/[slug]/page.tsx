@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Cormorant_Garamond } from "next/font/google";
-import { catalog, getCatalogItem, productHref, shapeVariants, productionRange } from "@/data/catalog";
+import { catalog, formatUSD, getCatalogItem, lowestSetPrice, priceOnRequest, productHref, shapeVariants, productionRange } from "@/data/catalog";
 import { STACKS_HREF, getStack, stackFor, stackProduct, stackRings } from "@/data/stacks";
 import StackSet from "@/components/stacks/StackSet";
 import ProductGallery from "@/components/shop/ProductGallery";
@@ -181,7 +181,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               </Link>
             ) : null}
           </div>
-          {!item.customName && <PayOverTime item={item} className="mt-2 min-h-[20px]" />}
+          {!priceOnRequest(item) && <PayOverTime item={item} className="mt-2 min-h-[20px]" />}
 
           {setStack ? (
             <StackSet stack={setStack} rings={stackRings(setStack)} />
@@ -191,7 +191,15 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
           {stack && (
             <p className="mt-4 text-[14px] leading-relaxed text-[#1d1d1f]/80">
-              Part of the {stackProduct(stack)?.name ?? "ring stack"}.{" "}
+              Part of the {stackProduct(stack)?.name ?? "ring stack"}.
+              {/* set pricing: the ring's set price when its stack's main ring and a band are bought together (data/setPricing.ts) */}
+              {lowestSetPrice(item) !== null && (
+                <>
+                  {" "}
+                  {formatUSD(lowestSetPrice(item)!)} as part of the set
+                  {stackRings(stack)[0]?.slug === item.slug ? " (bought with any band of the set)" : ` (bought with the ${stackRings(stack)[0]?.name ?? "main ring"})`}.
+                </>
+              )}{" "}
               <Link href={stackProduct(stack) ? productHref(stackProduct(stack)!) : STACKS_HREF} className="underline underline-offset-[5px] hover:text-[#1d1d1f]/70">
                 Shop the stack &rarr;
               </Link>

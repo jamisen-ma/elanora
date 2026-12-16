@@ -3,7 +3,6 @@
 import { useEffect, useRef } from "react";
 import { loadStripe, type Stripe, type StripePaymentMethodMessagingElement } from "@stripe/stripe-js";
 import type { CatalogItem } from "@/data/catalog";
-import { salePrice } from "@/data/promo";
 import { useShownPrice } from "./ProductPrice";
 
 // "Pay in 4 interest-free payments of $… / as low as $…/mo" under the product page price, from
@@ -21,7 +20,7 @@ const getStripe = () => (stripePromise ??= loadStripe(PUBLISHABLE_KEY));
 
 export default function PayOverTime({ item, className = "" }: { item: CatalogItem; className?: string }) {
   const shown = useShownPrice(item);
-  const cents = shown ? salePrice(shown.usd, shown.percentOff) * 100 : 0;
+  const cents = shown ? shown.usd * 100 : 0;
   const box = useRef<HTMLDivElement>(null);
   const element = useRef<StripePaymentMethodMessagingElement | null>(null);
   const latest = useRef(cents);

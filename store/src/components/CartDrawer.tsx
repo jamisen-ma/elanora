@@ -5,10 +5,17 @@ import Link from "next/link";
 import { useCart } from "@/context/CartContext";
 import { formatPrice } from "@/data/products";
 import SaleDiscountLine from "@/components/SaleDiscountLine";
-import { percentOffForLine, salePriceCents } from "@/data/promo";
+import { linePriceCents } from "@/data/setPricing";
+import CareLine from "@/components/CareLine";
+import { isCareLine } from "@/data/wellsCare";
 
 export default function CartDrawer() {
   const { items, removeItem, updateQuantity, subtotal, discount, total, totalItems, isOpen, setIsOpen } = useCart();
+  // A line at its set price when its stack's main ring and a band are both in the bag, else its list price.
+  const lineIds = items.map((i) => i.product.id);
+  const linePrice = (p: { price: number; id: string }) => linePriceCents(p.id, p.price, lineIds);
+  // Jewelry lines only: a Wells Care+ line is shown under the piece it protects (CareLine).
+  const pieces = items.filter((i) => !isCareLine(i.product.id));
 
   return (
     <>
@@ -60,7 +67,7 @@ export default function CartDrawer() {
             </div>
           ) : (
             <ul className="space-y-6">
-              {items.map((item) => (
+              {pieces.map((item) => (
                 <li key={item.product.id} className="flex gap-4">
                   <Link
                     href={`/shop/${item.product.slug}`}
@@ -84,8 +91,8 @@ export default function CartDrawer() {
                       {item.product.name}
                     </Link>
                     <p className="text-sm text-warm-gray mt-0.5">
-                      <s className="mr-2 opacity-60">{formatPrice(item.product.price)}</s>
-                      {formatPrice(salePriceCents(item.product.price, percentOffForLine(item.product.id)))}
+                      {linePrice(item.product) < item.product.price && <s className="mr-2 opacity-60">{formatPrice(item.product.price)}</s>}
+                      {formatPrice(linePrice(item.product))}
                     </p>
                     <div className="flex items-center justify-between mt-2">
                       <div className="flex items-center border border-cream-dark rounded-sm">
@@ -115,6 +122,7 @@ export default function CartDrawer() {
                         Remove
                       </button>
                     </div>
+                    <CareLine productId={item.product.id} priceCents={item.product.price} quantity={item.quantity} compact />
                   </div>
                 </li>
               ))}

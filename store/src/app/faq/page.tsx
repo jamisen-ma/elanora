@@ -56,6 +56,11 @@ const faqs = [
     answer: SALE_POLICY.quality,
   },
   {
+    question: "What is Wells Care+?",
+    answer:
+      "Wells Care+ is our optional, paid after-sales plan for lab-grown diamond jewelry, added with your piece at checkout (from $49, priced by the jewelry) and valid for one year from delivery. It includes complimentary minor repairs (prong tightening and eligible small accent diamonds), individually quoted additional repairs, and one Recycling & Replacement per enrolled piece. Every service is inspected and approved by Wells Diamond first; see the After-Sales Policy & Wells Care+ Terms for the full terms.",
+  },
+  {
     question: "How does payment work for a custom order?",
     answer: `${CUSTOM_POLICY.inquiry} ${CUSTOM_POLICY.payment} ${CUSTOM_POLICY.nonRefundable} ${CUSTOM_POLICY.shipping}`,
   },

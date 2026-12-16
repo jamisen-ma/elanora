@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-// The shop's banner, header and footer wrap every page except the admin dashboard.
+// The shop's announcement bar, header and footer wrap every page except the admin dashboard.
 export default function SiteChrome({
   banner,
   header,

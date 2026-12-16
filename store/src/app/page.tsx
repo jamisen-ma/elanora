@@ -18,12 +18,11 @@ export default function HomePage() {
       {/* ============================================ */}
       {/* HERO — Campaign image                        */}
       {/* ============================================ */}
-      {/* Desktop (lg+): the photo fills everything below the announcement bar (100svh − --promo-h)
-          and the transparent header floats over it. Phones and tablets (user, 2026-12-11, after a
+      {/* Desktop (lg+): the photo fills the whole viewport (100svh) and the transparent header floats over it. Phones and tablets (user, 2026-12-11, after a
           Casa Celeste reference): a shorter 4:5 photo, so the Most Loved title block and the first
           product cards show on the first scroll instead of a full-screen image. No copy on the photo. */}
       <section className="relative bg-white">
-        <div data-hero-frame data-hero-tone="light" className="relative aspect-[4/5] overflow-hidden bg-[#e7e5e2] lg:aspect-auto lg:h-[calc(100svh-var(--promo-h))]">
+        <div data-hero-frame data-hero-tone="light" className="relative aspect-[4/5] overflow-hidden bg-[#e7e5e2] lg:aspect-auto lg:h-[100svh]">
           {/* Campaign images, cross-fading in a loop (parallax on scroll). Below lg each slide
               carries its own headline over the photo, Graff-style. */}
           <h1 className="sr-only">Modern Jewelry, Made for You</h1>
