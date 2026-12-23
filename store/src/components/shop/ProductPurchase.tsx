@@ -13,6 +13,7 @@ import QuoteRequest from "./QuoteRequest";
 import ShipEstimate from "./ShipEstimate";
 import DiamondGrades from "./DiamondGrades";
 import { trackEvent } from "@/components/Analytics";
+import { PixelViewContent } from "@/components/PixelEvents";
 import { WELLS_CARE, careTierCents } from "@/data/wellsCare";
 
 
@@ -180,6 +181,7 @@ export default function ProductPurchase({ item: base, shapes = [] }: { item: Cat
 
   return (
     <div className="mt-4 border-t border-[#1d1d1f]/15">
+      <PixelViewContent slug={base.slug} name={base.name} price={base.price} />
       {shapes.length > 1 && item.shape && <ShapeSelector current={item.shape} options={shapes} />}
 
       {stoneOptions.length > 0 && (

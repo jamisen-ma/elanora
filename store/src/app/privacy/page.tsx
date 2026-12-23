@@ -9,7 +9,8 @@ export const metadata: Metadata = {
 
 // Written for what the site actually does (2026-11-14): Stripe checkout, Vercel hosting and
 // analytics, a Postgres analytics/order store, Gmail for request and welcome emails, an IP-hash
-// visitor id (no tracking cookies), UTM/referrer kept in session storage.
+// visitor id, UTM/referrer kept in session storage. The Meta Pixel (lib/metaPixel.ts, 2026-12-23) sets cookies,
+// except in Europe and the UK and for browsers sending Global Privacy Control.
 const sections: PolicySection[] = [
   {
     title: "Information We Collect",
@@ -47,6 +48,7 @@ const sections: PolicySection[] = [
           "To send emails about new pieces and offers, if you've joined our list",
           "To prevent fraud and keep our business and tax records",
           "To improve our website and products",
+          "To show our ads on Facebook and Instagram and measure how well they work",
         ],
       },
     ],
@@ -54,7 +56,7 @@ const sections: PolicySection[] = [
   {
     title: "How We Share Your Information",
     blocks: [
-      "We don't sell your personal information. We share only what is needed with the services that help us run Wells Diamonds:",
+      "We don't sell your personal information for money. We share only what is needed with the services that help us run Wells Diamonds:",
       {
         list: [
           "Stripe, to process payments",
@@ -63,6 +65,7 @@ const sections: PolicySection[] = [
           "IGI, the gemological laboratory that certifies our diamonds",
           "Vercel, which hosts our website and provides website analytics",
           "Our email and database providers, to send emails and store order records",
+          "Meta (Facebook and Instagram), for advertising: see Cookies & Analytics below",
         ],
       },
       "We may also share information when required by law.",
@@ -71,7 +74,9 @@ const sections: PolicySection[] = [
   {
     title: "Cookies & Analytics",
     blocks: [
-      "We measure how visitors use our site (pages viewed, approximate region, device and browser type, and how you found us) to improve it. We count visitors with an anonymous daily code made from your IP address, not with tracking cookies.",
+      "We measure how visitors use our site (pages viewed, approximate region, device and browser type, and how you found us) to improve it. We count visitors with an anonymous daily code made from your IP address, not with cookies.",
+      "We also use the Meta Pixel, which sets cookies and tells Meta (Facebook and Instagram) which pages and pieces you view, and when you add a piece to your bag, start checkout, place an order or send us a request, along with technical details such as your IP address and browser. We use it to measure our ads and show them to people likely to be interested. Under some US state laws this counts as sharing personal information for targeted advertising. We don't send Meta your name, email, address or payment details.",
+      "You can opt out by turning on Global Privacy Control in your browser, which switches the Meta Pixel off on our site, or by blocking cookies. You can also change how Meta uses this activity in the ad settings of your Facebook or Instagram account. The Meta Pixel stays off on devices set to a UK or European time zone.",
       "Your browser keeps your bag and the source of your visit (for example, a campaign link) on your device. You can clear this at any time in your browser settings.",
       "Checkout runs on Stripe, which uses its own cookies to process payments securely.",
     ],
@@ -143,7 +148,7 @@ export default function PrivacyPage() {
   return (
     <PolicyPage
       title="Privacy Policy"
-      updated="November 14, 2026"
+      updated="December 23, 2026"
       intro={[
         "At Wells Diamonds, we respect your privacy. This policy explains what personal information we collect when you visit our website, place an order, request a custom piece or contact us, and how we use, share and protect it.",
       ]}
