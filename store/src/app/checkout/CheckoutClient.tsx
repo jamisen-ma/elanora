@@ -10,6 +10,7 @@ import SaleDiscountLine from "@/components/SaleDiscountLine";
 import { linePriceCents } from "@/data/setPricing";
 import CareLine from "@/components/CareLine";
 import { careLineId, isCareLine } from "@/data/wellsCare";
+import { STANDARD_SHIPPING_USD } from "@/lib/site";
 
 // How this visitor found the shop (saved by the tracker), sent along so orders can be credited
 // to Instagram, Google, a campaign link, etc.
@@ -25,7 +26,7 @@ function attribution() {
 const MEMBER_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function CheckoutClient({ status }: { status: "success" | "canceled" | null }) {
-  const { items, subtotal, discount, total, removeItem, updateQuantity, clearCart } = useCart();
+  const { items, ready, subtotal, discount, total, removeItem, updateQuantity, clearCart } = useCart();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   // Membership: joining with an email gives free shipping. The email is added to the mailing
@@ -39,10 +40,13 @@ export default function CheckoutClient({ status }: { status: "success" | "cancel
   const pieces = items.filter((i) => !isCareLine(i.product.id));
   // The Care+ line protecting a piece, for its total under the piece's price.
   const careFor = (id: string) => items.find((i) => i.product.id === careLineId(id));
-  // After a paid order Stripe sends the customer back with ?success=true: empty the bag.
+  // Flat shipping, free for members: the same amount the checkout route has Stripe charge.
+  const shipping = isMember ? 0 : Math.round(STANDARD_SHIPPING_USD * 100);
+  // After a paid order Stripe sends the customer back with ?success=true: empty the bag, once the
+  // saved one has loaded (it would otherwise come straight back).
   useEffect(() => {
-    if (status === "success") clearCart();
-  }, [status, clearCart]);
+    if (status === "success" && ready) clearCart();
+  }, [status, ready, clearCart]);
 
   const handleCheckout = async () => {
     setLoading(true);
@@ -167,7 +171,7 @@ export default function CheckoutClient({ status }: { status: "success" | "cancel
                     {item.product.name}
                   </Link>
                   <p className="text-sm text-warm-gray mt-1">
-                    <s className="mr-2 opacity-60">{formatPrice(item.product.price)}</s>
+                    {linePrice(item.product) < item.product.price && <s className="mr-2 opacity-60">{formatPrice(item.product.price)}</s>}
                     {formatPrice(linePrice(item.product))}
                   </p>
                   <div className="flex items-center justify-between mt-3">
@@ -225,7 +229,7 @@ export default function CheckoutClient({ status }: { status: "success" | "cancel
               <SaleDiscountLine />
               <div className="flex justify-between text-sm">
                 <span className="text-warm-gray">Shipping</span>
-                <span className="text-warm-gray-light">{isMember ? "Free" : "$9.99"}</span>
+                <span className="text-warm-gray-light">{shipping === 0 ? "Free" : formatPrice(shipping)}</span>
               </div>
               <div className="pt-2">
                 <label htmlFor="member-email" className="text-[13px] text-warm-gray">
@@ -246,7 +250,7 @@ export default function CheckoutClient({ status }: { status: "success" | "cancel
             <div className="border-t border-cream-dark pt-4 mb-6">
               <div className="flex justify-between font-medium">
                 <span>{discount > 0 ? "Total after discount" : "Total"}</span>
-                <span>{formatPrice(total)}</span>
+                <span>{formatPrice(total + shipping)}</span>
               </div>
             </div>
 
