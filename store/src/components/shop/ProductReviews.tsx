@@ -226,7 +226,7 @@ function ReviewDialog({
             </button>
           </div>
         ) : (
-          <form onSubmit={submit} noValidate className="mt-7 space-y-6">
+          <form onSubmit={submit} onChange={() => error && setError("")} noValidate className="mt-7 space-y-6">
             <fieldset>
               <legend className={label}>Your rating *</legend>
               <div className="mt-2 flex items-center gap-3">
@@ -300,7 +300,7 @@ function ReviewDialog({
               {status === "sending" ? "Sending…" : "Submit review"}
             </button>
             <p className="text-[13px] leading-relaxed text-[#1d1d1f]/55">
-              Your email is never shown. Reviews are checked before they appear on the site.
+              By submitting, you agree to your name and review being shown on our site once approved. Your email is never shown.
             </p>
           </form>
         )}
