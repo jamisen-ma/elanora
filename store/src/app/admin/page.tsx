@@ -167,6 +167,9 @@ export default function AdminDashboard() {
               </p>
             </div>
             <div className="flex items-center gap-4 text-xs">
+              <Link href="/admin/reviews" className="text-gray-500 hover:text-gray-900">
+                Reviews
+              </Link>
               <Link href="/admin/links" className="text-gray-500 hover:text-gray-900">
                 Tracking links
               </Link>

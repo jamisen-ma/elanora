@@ -65,6 +65,21 @@ export const SCHEMA = [
       amount_total INTEGER NOT NULL
     )`,
   `CREATE INDEX IF NOT EXISTS order_items_session ON order_items (session_id)`,
+  // Customer reviews (src/lib/reviews.ts). New reviews wait as 'pending' until approved in /admin/reviews.
+  `CREATE TABLE IF NOT EXISTS reviews (
+      id BIGSERIAL PRIMARY KEY,
+      ts TIMESTAMPTZ NOT NULL DEFAULT now(),
+      slug TEXT NOT NULL,
+      rating SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+      name TEXT NOT NULL,
+      title TEXT,
+      body TEXT NOT NULL,
+      email TEXT,
+      status TEXT NOT NULL DEFAULT 'pending',
+      visitor_id TEXT
+    )`,
+  `CREATE INDEX IF NOT EXISTS reviews_slug_status ON reviews (slug, status)`,
+  `CREATE INDEX IF NOT EXISTS reviews_status_ts ON reviews (status, ts)`,
 ];
 
 // Creates the tables the first time this server instance touches the database.
