@@ -4962,7 +4962,7 @@ const catalogItems: CatalogItem[] = [
     // centre of a six-point snowflake with leaf-shaped arms and small round accent stones, on a fine cable chain.
     // 925 sterling silver (user); the supplier also shows it gold-plated, offered as a second metal with its supplier SKU.
     // Photos are the user's own: supplier SKUs (silver, gold), an on-body photo (worn with a snowflake ring) cropped
-    // square, and the user's on-body clip IMG_6660 cropped to 4:5, no audio. Price assumed — to be confirmed.
+    // square, and the user's on-body clip IMG_6660 cropped to 4:5, no audio. Price $79 confirmed (user, 2026-12-28).
     // Chain length and accent-stone type not given by the supplier — to be confirmed.
     slug: "snowflake-moissanite-pendant-necklace",
     name: "Snowflake Moissanite Pendant Necklace",
