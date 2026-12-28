@@ -7,6 +7,7 @@ import { formatUSD, optionPrice, productHref, productionWeeks, setOptionPrice, t
 import { setPriceApplies } from "@/data/setPricing";
 import { useCart } from "@/context/CartContext";
 import { trackEvent } from "@/components/Analytics";
+import { PixelViewContent } from "@/components/PixelEvents";
 import type { RingStack } from "@/data/stacks";
 
 // The stack configurator, shown on a set product's page (after a Pride Diamonds reference, user 2026-12-14): one row per ring with a tick
@@ -73,6 +74,7 @@ export default function StackSet({ stack, rings }: { stack: RingStack; rings: Ca
 
   return (
     <div className="mt-6 border-t border-[#1d1d1f]/15">
+      <PixelViewContent slug={stack.slug} name={`${stack.slug} ring stack`} price={null} />
       <ul>
         {rings.map((r) => {
           const on = !!ticked[r.slug];

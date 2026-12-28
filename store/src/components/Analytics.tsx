@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useCallback, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { track } from "@vercel/analytics";
+import { pixelEvent, pixelFromShopEvent } from "@/lib/metaPixel";
 
 // Extract UTM parameters from URL
 function getUtmParams(searchParams: URLSearchParams) {
@@ -94,6 +95,9 @@ export function trackEvent(
     // Vercel Analytics might not be available in dev
   }
 
+  // Send to the Meta Pixel, for events it has an equivalent of
+  pixelFromShopEvent(name, data);
+
   // Send to our own API, with the page it happened on
   logEvent(name, {
     page: typeof window !== "undefined" ? window.location.pathname : undefined,
@@ -111,6 +115,7 @@ function AnalyticsInner() {
   const trackPageView = useCallback(() => {
     if (pathname === lastPathRef.current) return;
     lastPathRef.current = pathname;
+    pixelEvent("PageView");
 
     const utmParams = getUtmParams(searchParams);
     const referrerInfo = getReferrerInfo();

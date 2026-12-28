@@ -14,6 +14,8 @@ export interface CartItem {
 
 interface CartContextType {
   items: CartItem[];
+  /** false until the saved bag has been read from the browser: a change made before then is overwritten by it */
+  ready: boolean;
   addItem: (product: Product, quantity?: number) => void;
   removeItem: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
@@ -187,6 +189,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     <CartContext.Provider
       value={{
         items,
+        ready: mounted,
         addItem,
         removeItem,
         updateQuantity,

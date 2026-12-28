@@ -28,4 +28,7 @@ export const SHIP_COUNTRIES = ["US", "CA", "GB", "AU"];
 export const STANDARD_SHIPPING_USD = 9.99;
 
 export const INSTAGRAM_URL = "https://www.instagram.com/elanorajewelry_2024/";
+// Meta (Facebook) Pixel "Wells Diamond Pixel", ad account 1132004762987575. Public: it is in every page's code.
+export const META_PIXEL_ID = "2455679875187813";
+
 export const TIKTOK_URL = "https://www.tiktok.com/@wellsdiamond";
