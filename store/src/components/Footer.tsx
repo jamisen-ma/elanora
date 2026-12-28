@@ -34,6 +34,7 @@ const groups: { title: string; links: { label: string; href: string; external?: 
     title: "About",
     links: [
       { label: "Our Story", href: "/about" },
+      { label: "Guides", href: "/guides" },
       { label: "Materials", href: "/care-instructions" },
       { label: "Made to Order", href: "/terms#made-to-order" },
     ],

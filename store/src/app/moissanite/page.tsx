@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import CategoryAbout from "@/components/shop/CategoryAbout";
 import CategoryCollection from "@/components/shop/CategoryCollection";
 import { catalog, stoneVariantsOf } from "@/data/catalog";
+import { CATEGORY_COPY } from "@/data/categoryCopy";
 import { SHARE_IMAGE } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -20,20 +22,23 @@ const moissanite = catalog
 
 export default function MoissanitePage() {
   return (
-    <CategoryCollection
-      label="Moissanite"
-      items={moissanite}
-      showTypeFilter
-      banner={{
-        title: "Moissanite",
-        subline: "The same fire and sparkle as diamond, at a fraction of the price.",
-        photo: { src: "/images/shop/banner/moissanite-champagne.webp", alt: "A woman in a black strapless dress and white fur stole wearing a diamond necklace, holding a glass of champagne" },
-        tiles: [
-          { type: "Rings", image: "/images/shop/tiles/moissanite-rings.webp" },
-          { type: "Necklaces", image: "/images/shop/tiles/moissanite-necklaces.webp" },
-          { type: "Bracelets", image: "/images/shop/tiles/moissanite-bracelets.webp" },
-        ],
-      }}
-    />
+    <>
+      <CategoryCollection
+        label="Moissanite"
+        items={moissanite}
+        showTypeFilter
+        banner={{
+          title: "Moissanite",
+          subline: "The same fire and sparkle as diamond, at a fraction of the price.",
+          photo: { src: "/images/shop/banner/moissanite-champagne.webp", alt: "A woman in a black strapless dress and white fur stole wearing a diamond necklace, holding a glass of champagne" },
+          tiles: [
+            { type: "Rings", image: "/images/shop/tiles/moissanite-rings.webp" },
+            { type: "Necklaces", image: "/images/shop/tiles/moissanite-necklaces.webp" },
+            { type: "Bracelets", image: "/images/shop/tiles/moissanite-bracelets.webp" },
+          ],
+        }}
+      />
+      <CategoryAbout copy={CATEGORY_COPY.moissanite} />
+    </>
   );
 }

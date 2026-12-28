@@ -1,5 +1,7 @@
+import CategoryAbout from "@/components/shop/CategoryAbout";
 import CategoryCollection from "@/components/shop/CategoryCollection";
 import { byType } from "@/data/catalog";
+import { CATEGORY_COPY } from "@/data/categoryCopy";
 import { SHARE_IMAGE } from "@/lib/site";
 
 export const metadata = {
@@ -30,12 +32,15 @@ const LEAD = [
 
 export default function RingsPage() {
   return (
-    <CategoryCollection
-      label="Rings"
-      noun="rings"
-      tagline="Every ring made to order. Choose your metal and size and you're done."
-      // the ring-style tile strip (Solitaire / Halo / Pavé …) was removed from this page (user, 2026-12-14)
-      items={byType("Rings").map((i) => ({ ...i, rank: LEAD.includes(i.slug) ? -10000 + LEAD.indexOf(i.slug) : i.addedRank }))}
-    />
+    <>
+      <CategoryCollection
+        label="Rings"
+        noun="rings"
+        tagline="Every ring made to order. Choose your metal and size and you're done."
+        // the ring-style tile strip (Solitaire / Halo / Pavé …) was removed from this page (user, 2026-12-14)
+        items={byType("Rings").map((i) => ({ ...i, rank: LEAD.includes(i.slug) ? -10000 + LEAD.indexOf(i.slug) : i.addedRank }))}
+      />
+      <CategoryAbout copy={CATEGORY_COPY.rings} />
+    </>
   );
 }

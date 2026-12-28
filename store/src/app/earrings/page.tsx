@@ -1,5 +1,7 @@
+import CategoryAbout from "@/components/shop/CategoryAbout";
 import CategoryCollection from "@/components/shop/CategoryCollection";
 import { catalog } from "@/data/catalog";
+import { CATEGORY_COPY } from "@/data/categoryCopy";
 import { SHARE_IMAGE } from "@/lib/site";
 
 export const metadata = {
@@ -36,11 +38,14 @@ const LEAD = [
 
 export default function EarringsPage() {
   return (
-    <CategoryCollection
-      label="Earrings"
-      items={catalog
-        .filter((i) => i.type === "Earrings")
-        .map((i) => ({ ...i, rank: LEAD.includes(i.slug) ? -10000 + LEAD.indexOf(i.slug) : LAST.includes(i.slug) ? 10000 + LAST.indexOf(i.slug) : i.addedRank }))}
-    />
+    <>
+      <CategoryCollection
+        label="Earrings"
+        items={catalog
+          .filter((i) => i.type === "Earrings")
+          .map((i) => ({ ...i, rank: LEAD.includes(i.slug) ? -10000 + LEAD.indexOf(i.slug) : LAST.includes(i.slug) ? 10000 + LAST.indexOf(i.slug) : i.addedRank }))}
+      />
+      <CategoryAbout copy={CATEGORY_COPY.earrings} />
+    </>
   );
 }

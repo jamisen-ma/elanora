@@ -1,5 +1,7 @@
+import CategoryAbout from "@/components/shop/CategoryAbout";
 import CategoryCollection from "@/components/shop/CategoryCollection";
 import { catalog } from "@/data/catalog";
+import { CATEGORY_COPY } from "@/data/categoryCopy";
 import { SHARE_IMAGE } from "@/lib/site";
 
 export const metadata = {
@@ -21,12 +23,15 @@ const LEAD = [
 
 export default function BraceletsPage() {
   return (
-    <CategoryCollection
-      label="Bracelets"
-      items={catalog
-        .filter((i) => i.type === "Bracelets")
-        .map((i) => ({ ...i, rank: i.addedRank }))
-        .map((i) => (LEAD.includes(i.slug) ? { ...i, rank: -10000 + LEAD.indexOf(i.slug) } : i))}
-    />
+    <>
+      <CategoryCollection
+        label="Bracelets"
+        items={catalog
+          .filter((i) => i.type === "Bracelets")
+          .map((i) => ({ ...i, rank: i.addedRank }))
+          .map((i) => (LEAD.includes(i.slug) ? { ...i, rank: -10000 + LEAD.indexOf(i.slug) } : i))}
+      />
+      <CategoryAbout copy={CATEGORY_COPY.bracelets} />
+    </>
   );
 }

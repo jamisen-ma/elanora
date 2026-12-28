@@ -1,4 +1,5 @@
 import { catalog, productHref, type CatalogItem } from "@/data/catalog";
+import { GUIDES, guideHref } from "@/data/guides";
 import { SERIES } from "@/data/series";
 import { SALE_POLICY } from "@/data/customOrderPolicy";
 import { productPriceRange } from "@/lib/productSeo";
@@ -48,7 +49,7 @@ export function GET() {
 ## Key facts
 
 - Stones: lab-grown diamonds, moissanite, and colored lab-grown diamonds in pink, yellow and blue. ${SALE_POLICY.certificate}
-- Metals: solid 9K, 14K and 18K yellow, white and rose gold; platinum for engagement ring settings; a few pieces in sterling silver.
+- Metals: solid 9K, 14K and 18K yellow, white and rose gold; platinum for custom engagement rings (Design Your Ring). Moissanite pieces are in 925 sterling silver, with 18K gold plating on the rings. A few diamond pieces also come in sterling silver or gold over silver.
 - Made to order: ${SALE_POLICY.production}
 - Before shipping: ${SALE_POLICY.preview}
 - Shipping: ships to the United States, Canada, the United Kingdom and Australia. Standard shipping is $${STANDARD_SHIPPING_USD.toFixed(2)}; free for customers who join with their email.
@@ -75,6 +76,10 @@ export function GET() {
 ## Collections
 
 ${SERIES.map((s) => `- [${s.title}](${absoluteUrl(s.href)}): ${s.line}`).join("\n")}
+
+## Guides
+
+${GUIDES.map((g) => `- [${g.title}](${absoluteUrl(guideHref(g))}): ${g.shortAnswer}`).join("\n")}
 
 ## Information
 

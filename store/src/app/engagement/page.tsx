@@ -1,5 +1,7 @@
+import CategoryAbout from "@/components/shop/CategoryAbout";
 import CategoryCollection from "@/components/shop/CategoryCollection";
 import { inCollection } from "@/data/catalog";
+import { CATEGORY_COPY } from "@/data/categoryCopy";
 import { SHARE_IMAGE } from "@/lib/site";
 
 // Engagement Rings (user, 2026-12-14): the old Engagement & Bridal page with its editorial hero is gone; this is
@@ -17,13 +19,16 @@ export const metadata = {
 
 export default function EngagementPage() {
   return (
-    <CategoryCollection
-      label="Engagement Rings"
-      noun="rings"
-      tagline="Lab-grown diamonds, made to order. Choose your metal, carat and size and you're done."
-      items={inCollection("engagement-bridal")
-        .filter((i) => i.type === "Rings" && !i.stack && !/\bBand$/.test(i.name))
-        .map((i) => ({ ...i, rank: i.addedRank }))} // newest first
-    />
+    <>
+      <CategoryCollection
+        label="Engagement Rings"
+        noun="rings"
+        tagline="Lab-grown diamonds, made to order. Choose your metal, carat and size and you're done."
+        items={inCollection("engagement-bridal")
+          .filter((i) => i.type === "Rings" && !i.stack && !/\bBand$/.test(i.name))
+          .map((i) => ({ ...i, rank: i.addedRank }))} // newest first
+      />
+      <CategoryAbout copy={CATEGORY_COPY.engagement} />
+    </>
   );
 }
