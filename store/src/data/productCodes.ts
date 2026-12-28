@@ -146,4 +146,5 @@ export const productCodes: Record<string, string> = {
   "cushion-vine-moissanite-ring-set": "EL-RG-CU-133", // moissanite, set of two
   "sixteen-stone-x-diamond-eternity-band": "EL-RG-RD-134",
   "rainbow-sapphire-marquise-band": "EL-RG-MQ-135", // marquise sapphires (renamed from the oval slug 2026-12-16)
+  "snowflake-moissanite-pendant-necklace": "EL-NK-RD-136", // moissanite, 925 sterling silver (2026-12-21)
 };

@@ -4957,6 +4957,51 @@ const catalogItems: CatalogItem[] = [
     rank: 134,
     addedRank: -296,
   },
+  {
+    // PRODUCT 136 — snowflake moissanite pendant (user, 2026-12-21): a 1 ct round D-colour moissanite in four claws at the
+    // centre of a six-point snowflake with leaf-shaped arms and small round accent stones, on a fine cable chain.
+    // 925 sterling silver (user); the supplier also shows it gold-plated, offered as a second metal with its supplier SKU.
+    // Photos are the user's own: supplier SKUs (silver, gold), an on-body photo (worn with a snowflake ring) cropped
+    // square, and the user's on-body clip IMG_6660 cropped to 4:5, no audio. Price assumed — to be confirmed.
+    // Chain length and accent-stone type not given by the supplier — to be confirmed.
+    slug: "snowflake-moissanite-pendant-necklace",
+    name: "Snowflake Moissanite Pendant Necklace",
+    price: 79,
+    type: "Necklaces",
+    shape: "Round",
+    stone: "A 1 ct round brilliant-cut lab-grown moissanite, D colour, in four claws at the centre of a six-point snowflake with leaf-shaped arms and small round accent stones, on a fine cable chain. 925 sterling silver.",
+    stoneGroup: "Moissanite",
+    metal: "Sterling Silver",
+    metals: ["925 Sterling Silver", "18k Yellow Gold over Sterling Silver"],
+    defaultMetal: "925 Sterling Silver",
+    images: [
+      { src: "/images/catalog/snowflake-moissanite-pendant-necklace/01-sku.webp", kind: "sku" },
+      { src: "/images/catalog/snowflake-moissanite-pendant-necklace/01-sku.webp", kind: "detail" },
+      { src: "/images/catalog/snowflake-moissanite-pendant-necklace/05-on-body.webp", kind: "on-body" },
+      {
+        src: "/images/catalog/snowflake-moissanite-pendant-necklace/06-video.mp4",
+        poster: "/images/catalog/snowflake-moissanite-pendant-necklace/06-video-poster.webp",
+        kind: "video",
+        focus: { x: 0.5, y: 0.47 }, // pendant near the top, the ring below: keeps both in the square frame
+      },
+    ],
+    metalImages: {
+      "18k Yellow Gold over Sterling Silver": [
+        { src: "/images/catalog/snowflake-moissanite-pendant-necklace/01-sku-yellow-gold.webp", kind: "sku" },
+        { src: "/images/catalog/snowflake-moissanite-pendant-necklace/01-sku-yellow-gold.webp", kind: "detail" },
+      ],
+    },
+    details: [
+      "Centre stone: round brilliant-cut lab-grown moissanite, 1 ct",
+      "D colour",
+      "Six-point snowflake with leaf-shaped arms and small round accent stones",
+      "Material: 925 sterling silver",
+      "Also available plated in 18K yellow gold",
+    ],
+    materials: ["925 sterling silver", "Lab-grown moissanite"],
+    rank: 135,
+    addedRank: -301, // newest: first on /moissanite and in the Newest sort
+  },
 ];
 
 // Every piece set with lab-grown diamonds says so in its name, so it is never confused with the

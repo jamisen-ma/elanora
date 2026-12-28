@@ -79,6 +79,7 @@ const siteJsonLd = {
       "@id": `${SITE_URL}/#store`,
       name: SITE_NAME,
       url: SITE_URL,
+      logo: `${SITE_URL}/icon.png`,
       description: SITE_DESCRIPTION,
       email: CONTACT_EMAIL,
       sameAs: [INSTAGRAM_URL, TIKTOK_URL],
@@ -107,6 +108,8 @@ const siteJsonLd = {
       "@type": "WebSite",
       "@id": `${SITE_URL}/#website`,
       name: SITE_NAME,
+      // Other names people search for; Google picks its site-name label from these.
+      alternateName: ["Wells Diamond", "wellsdiamond.com"],
       url: SITE_URL,
       publisher: { "@id": `${SITE_URL}/#store` },
     },
