@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { headers } from "next/headers";
 import { getCatalogItem } from "@/data/catalog";
 import { visitorIdFrom } from "@/lib/visitor";
@@ -80,10 +80,11 @@ export async function POST(req: Request) {
     }
     const review = await createReview({ slug, rating, name, title, body, email, visitorId });
 
-    // Let the store know there's a review waiting for approval.
+    // Let the store know there's a review waiting for approval. The customer gets no email (user, 2026-12-29).
+    // Sent with after(): the customer doesn't wait for it, and the server stays up until it's sent.
     if (isMailConfigured() && STORE_EMAIL) {
       const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-      sendMail({
+      const toStore = {
         to: STORE_EMAIL,
         subject: `New ${rating}★ review waiting: ${item.name}`,
         replyTo: email,
@@ -91,7 +92,8 @@ export async function POST(req: Request) {
 <p><strong>${esc(title)}</strong></p><p style="white-space:pre-wrap">${esc(body)}</p>
 <p>Piece: <a href="${absoluteUrl(`/shop/${slug}`)}">${esc(item.name)}</a></p>
 <p><a href="${absoluteUrl("/admin/reviews")}">Approve or hide it in the dashboard</a></p>`,
-      }).catch((err) => console.error("[REVIEW EMAIL ERROR]", err));
+      };
+      after(() => sendMail(toStore).catch((err) => console.error("[REVIEW EMAIL ERROR]", err)));
     }
 
     return NextResponse.json({ success: true, id: review.id });
