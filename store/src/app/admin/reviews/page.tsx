@@ -21,13 +21,20 @@ const BADGE: Record<ReviewStatus, string> = {
 };
 const STATUS_LABEL: Record<ReviewStatus, string> = { pending: "Waiting", approved: "Approved", hidden: "Hidden" };
 
-const when = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+const day = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
+const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
+
+// Piece, customer, date, status: side by side on a computer, stacked on a phone.
+const COLUMNS = "gap-3 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1.5fr)_6.5rem_5.5rem] sm:gap-5";
+const FIELD = "w-full rounded-md border border-gray-300 px-2.5 py-1.5 text-base text-gray-900 outline-none focus:border-gray-900 sm:text-sm";
 
 export default function ReviewsAdminPage() {
   const [reviews, setReviews] = useState<AdminReview[] | null>(null);
   const [error, setError] = useState("");
   const [filter, setFilter] = useState<ReviewStatus | "all">("pending");
   const [busy, setBusy] = useState<string | null>(null);
+
+  const [editing, setEditing] = useState<string | null>(null); // the review whose name and email are being changed
 
   const [version, setVersion] = useState(0); // bump to reload
   const reload = () => setVersion((v) => v + 1);
@@ -56,6 +63,26 @@ export default function ReviewsAdminPage() {
       body: JSON.stringify({ id, status }),
     });
     if (!res.ok) setError((await res.json().catch(() => ({}))).error || "Could not update the review.");
+    reload();
+  }
+
+  async function saveReviewer(e: React.FormEvent<HTMLFormElement>, id: string) {
+    e.preventDefault();
+    const form = new FormData(e.currentTarget);
+    setBusy(id);
+    setError("");
+    const res = await fetch("/api/admin/reviews", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, name: form.get("name"), email: form.get("email") }),
+    }).catch(() => null);
+    if (!res?.ok) {
+      // Leave the form open so nothing typed is lost.
+      setError((await res?.json().catch(() => null))?.error || "Could not save the changes.");
+      setBusy(null);
+      return;
+    }
+    setEditing(null);
     reload();
   }
 
@@ -102,25 +129,60 @@ export default function ReviewsAdminPage() {
           </p>
         ) : (
           <ul className="space-y-3">
+            <li aria-hidden className={`${COLUMNS} hidden px-5 text-xs font-medium text-gray-500 sm:grid`}>
+              <span>Piece</span>
+              <span>Customer</span>
+              <span>Date</span>
+              <span>Status</span>
+            </li>
             {shown.map((r) => (
               <li key={r.id} className="rounded-lg border border-gray-200 bg-white p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className={`${COLUMNS} grid`}>
                   <div className="min-w-0">
                     <a href={`/shop/${r.slug}#reviews`} target="_blank" rel="noreferrer" className="text-sm font-medium hover:underline">
                       {r.productName}
                     </a>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
+                    <div className="mt-1">
                       <Stars value={r.rating} size={13} />
-                      <span>{r.name}</span>
+                    </div>
+                  </div>
+                  {editing === r.id ? (
+                    <form onSubmit={(e) => saveReviewer(e, r.id)} className="space-y-2 text-xs">
+                      <input name="name" aria-label="Name" placeholder="Name" defaultValue={r.name} required maxLength={60} autoFocus className={FIELD} />
+                      <input name="email" type="email" aria-label="Email" placeholder="Email" defaultValue={r.email ?? ""} maxLength={200} className={FIELD} />
+                      <div className="flex gap-2">
+                        <button disabled={busy === r.id} className="rounded-md bg-gray-900 px-3 py-1.5 font-medium text-white hover:bg-gray-700 disabled:opacity-50">
+                          Save
+                        </button>
+                        <button type="button" onClick={() => setEditing(null)} className="rounded-md px-3 py-1.5 hover:bg-gray-50">
+                          Cancel
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <div className="min-w-0 text-xs text-gray-500">
+                      <p className="break-words text-sm text-gray-900">{r.name}</p>
                       {r.email && (
-                        <a href={`mailto:${r.email}`} className="underline">
+                        <a href={`mailto:${r.email}`} className="mt-1 block break-all underline">
                           {r.email}
                         </a>
                       )}
-                      <span>{when.format(new Date(r.ts))}</span>
+                      <button
+                        onClick={() => setEditing(r.id)}
+                        aria-label={`Edit name and email for ${r.name}`}
+                        className="mt-1 font-medium text-gray-900 hover:underline"
+                      >
+                        Edit
+                      </button>
                     </div>
+                  )}
+                  <time dateTime={r.ts} className="text-xs leading-5 text-gray-500">
+                    {day.format(new Date(r.ts))}
+                    <span className="block">{time.format(new Date(r.ts))}</span>
+                  </time>
+                  <div>
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${BADGE[r.status]}`}>{STATUS_LABEL[r.status]}</span>
                   </div>
-                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${BADGE[r.status]}`}>{STATUS_LABEL[r.status]}</span>
                 </div>
                 {r.title && <p className="mt-3 text-sm font-medium">{r.title}</p>}
                 <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-gray-700">{r.body}</p>

@@ -2,11 +2,20 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { catalog } from "@/data/catalog";
 import { ADMIN_COOKIE, adminConfigured, isValidSession } from "@/lib/adminAuth";
-import { REVIEW_STATUSES, ReviewsUnavailableError, allReviews, deleteReview, setReviewStatus, type ReviewStatus } from "@/lib/reviews";
+import {
+  LIMITS,
+  REVIEW_STATUSES,
+  ReviewsUnavailableError,
+  allReviews,
+  deleteReview,
+  setReviewStatus,
+  setReviewer,
+  type ReviewStatus,
+} from "@/lib/reviews";
 
 // Review moderation for /admin/reviews (signed-in only).
 // GET    → every review, newest first, with the piece's name
-// PATCH  { id, status: "pending" | "approved" | "hidden" }
+// PATCH  { id, status: "pending" | "approved" | "hidden" } or { id, name, email } (email may be blank)
 // DELETE { id }
 
 async function signedIn() {
@@ -35,12 +44,24 @@ export async function GET() {
 
 export async function PATCH(req: Request) {
   if (!(await signedIn())) return unauthorized();
-  const { id, status } = (await req.json().catch(() => ({}))) as { id?: unknown; status?: unknown };
-  if (typeof id !== "string" || !REVIEW_STATUSES.includes(status as ReviewStatus)) {
+  const data = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  const { id, status } = data;
+  const editing = typeof data.name === "string" && typeof data.email === "string";
+  if (typeof id !== "string" || (!editing && !REVIEW_STATUSES.includes(status as ReviewStatus))) {
     return NextResponse.json({ error: "Bad request" }, { status: 400 });
   }
+  const name = editing ? (data.name as string).trim() : "";
+  const email = editing ? (data.email as string).trim().toLowerCase() : "";
+  if (editing) {
+    if (!name || name.length > LIMITS.name) {
+      return NextResponse.json({ error: `Please enter a name of up to ${LIMITS.name} characters.` }, { status: 400 });
+    }
+    if (email && (email.length > LIMITS.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+      return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
+    }
+  }
   try {
-    const ok = await setReviewStatus(id, status as ReviewStatus);
+    const ok = editing ? await setReviewer(id, name, email || null) : await setReviewStatus(id, status as ReviewStatus);
     return ok ? NextResponse.json({ success: true }) : NextResponse.json({ error: "Not found" }, { status: 404 });
   } catch (err) {
     if (err instanceof ReviewsUnavailableError) return unavailable();
