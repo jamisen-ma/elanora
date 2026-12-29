@@ -29,7 +29,7 @@ export const CATEGORY_COPY = {
     paragraphs: [
       `Our lab-grown diamond engagement rings start at ${fromPrice(engagementRings)}, and ${shareUnder(engagementRings, 1000)} of them start under $1,000. On nearly all of them you choose the center diamond, from 1 to 4.5 carats, and the price on the page updates as you choose.`,
       `A solitaire puts everything into one stone. A halo circles it with small diamonds, so the center looks larger. Pavé sets small diamonds along the band, and three-stone rings add a diamond on each side. ${SALE_POLICY.certificate}`,
-      "Rings take 2 to 8 weeks to make, so order with time to spare before a proposal. If you want a setting and shape we don't show together, or a platinum band, [design your own ring](/engagement/design) and we'll send you a quote.",
+      "Rings take 2 to 4 weeks to make, so order with time to spare before a proposal. If you want a setting and shape we don't show together, or a platinum band, [design your own ring](/engagement/design) and we'll send you a quote.",
     ],
     guides: ["how-to-choose-a-diamond-shape", "lab-grown-vs-natural-diamonds", "moissanite-vs-lab-grown-diamond"],
   },
@@ -82,7 +82,7 @@ export const CATEGORY_COPY = {
     paragraphs: [
       `Moissanite is its own gemstone, not a diamond. It is almost as hard as diamond and throws more rainbow-colored light, and it costs far less. Our moissanite pieces start at ${fromPrice(moissanite)}.`,
       "We set moissanite in 925 sterling silver, and the rings are plated in 18K gold. That keeps the price low, but gold plating wears with time, where solid gold does not. Take the ring off for washing up, swimming and the gym and the finish will last longer.",
-      "Moissanite pieces take 1 to 2 weeks to make, compared with 2 to 8 weeks for our other jewelry.",
+      "Moissanite pieces take 1 to 2 weeks to make, compared with 2 to 4 weeks for our other jewelry.",
     ],
     guides: ["moissanite-vs-lab-grown-diamond", "tennis-bracelet-buying-guide"],
   },

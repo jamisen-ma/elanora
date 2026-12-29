@@ -44,12 +44,12 @@ export default function ShippingReturnsPage() {
               <tbody className="divide-y divide-cream-dark">
                 <tr>
                   <td className="px-5 py-3.5">Domestic (US)</td>
-                  <td className="px-5 py-3.5 text-warm-gray">2 &ndash; 8 weeks (moissanite: 1 &ndash; 2 weeks)</td>
+                  <td className="px-5 py-3.5 text-warm-gray">2 &ndash; 4 weeks (moissanite: 1 &ndash; 2 weeks)</td>
                   <td className="px-5 py-3.5 text-warm-gray">Free for members</td>
                 </tr>
                 <tr>
                   <td className="px-5 py-3.5">International (CA, UK, AU)</td>
-                  <td className="px-5 py-3.5 text-warm-gray">2 &ndash; 8 weeks (moissanite: 1 &ndash; 2 weeks)</td>
+                  <td className="px-5 py-3.5 text-warm-gray">2 &ndash; 4 weeks (moissanite: 1 &ndash; 2 weeks)</td>
                   <td className="px-5 py-3.5 text-warm-gray">Based on destination</td>
                 </tr>
               </tbody>
@@ -65,7 +65,7 @@ export default function ShippingReturnsPage() {
             <p>
               Every Wells Diamonds piece is made to order. We start making your piece once you order;
               production takes
-              <span className="text-foreground font-medium"> 2 &ndash; 8 weeks </span>
+              <span className="text-foreground font-medium"> 2 &ndash; 4 weeks </span>
               before it ships (moissanite pieces: 1 &ndash; 2 weeks). This is an estimate: more detailed pieces can take longer, and
               we&apos;ll email you if your piece needs more time.
             </p>

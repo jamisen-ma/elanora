@@ -4,7 +4,7 @@ import { INSTAGRAM_URL, SITE_NAME, SITE_URL, TIKTOK_URL } from "@/lib/site";
 import { STORE_EMAIL } from "@/lib/mail";
 
 // The order confirmation a customer receives right after paying: what they bought, what they
-// paid, where it ships and what happens next (made to order, 2–8 weeks, photos before shipping).
+// paid, where it ships and what happens next (made to order, 2–4 weeks, photos before shipping).
 
 export interface OrderCustomer {
   email: string;

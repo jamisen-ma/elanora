@@ -463,8 +463,8 @@ export default function ProductPurchase({ item: base, shapes = [] }: { item: Cat
             ? `Add to Bag — ${formatUSD(unitPrice + addOns)}`
             : "Add to Bag"}
       </button>
-      {/* carat choices without their own prices carry the longer lead time (CARAT_LEAD_TIME); moissanite pieces 1–2 weeks */}
-      <ShipEstimate weeks={hasCarats && !caratPriced ? [8, 10] : productionWeeks(item)} />
+      {/* 2–4 weeks; moissanite pieces 1–2 weeks */}
+      <ShipEstimate weeks={productionWeeks(item)} />
       {item.price === null && <p className="mt-1 text-[14px] text-[#86868b]">[Add to bag turns on once the price is set.]</p>}
         </>
       )}

@@ -41,7 +41,7 @@ export default function StackSet({ stack, rings }: { stack: RingStack; rings: Ca
     return setPriceOf(r) ?? list;
   };
   const hasSetPrices = rings.some((r) => r.setPrices);
-  // The set takes as long as its slowest ring (moissanite rings 1–2 weeks, diamond rings 2–8).
+  // The set takes as long as its slowest ring (moissanite rings 1–2 weeks, diamond rings 2–4).
   const setWeeks = rings.map(productionWeeks).reduce((a, b) => (b[1] > a[1] ? b : a), productionWeeks(rings[0] ?? { stoneGroup: "Diamond" }));
   const total = chosen.reduce((sum, r) => sum + (priceOf(r) ?? 0), 0);
   const ready = chosen.length > 0 && !!metal && !!size;

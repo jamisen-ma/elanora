@@ -106,7 +106,7 @@ export function productJsonLd(item: CatalogItem, categoryPath: string) {
       itemCondition: "https://schema.org/NewCondition",
       url,
       seller: { "@type": "OnlineStore", "@id": absoluteUrl("/#store"), name: SITE_NAME },
-      // Flat standard rate to every country checkout ships to; production (2–8 weeks; moissanite 1–2) is the handling time.
+      // Flat standard rate to every country checkout ships to; production (2–4 weeks; moissanite 1–2) is the handling time.
       shippingDetails: {
         "@type": "OfferShippingDetails",
         shippingRate: { "@type": "MonetaryAmount", value: STANDARD_SHIPPING_USD.toFixed(2), currency: "USD" },

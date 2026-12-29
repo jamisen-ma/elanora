@@ -152,7 +152,7 @@ export const GUIDES: Guide[] = [
                 ["Sparkle", "More rainbow flashes", "More white light, fewer rainbow flashes"],
                 ["Our metals", "925 sterling silver; rings are 18K gold plated", "Mostly solid 9K, 14K or 18K gold"],
                 ["Our prices start at", fromPrice(moissanite), `${fromPrice(engagementRings)} for an engagement ring`],
-                ["Time to make", "1–2 weeks", "2–8 weeks"],
+                ["Time to make", "1–2 weeks", "2–4 weeks"],
               ],
             },
           },
@@ -392,7 +392,7 @@ export const GUIDES: Guide[] = [
         heading: "Choosing a length",
         blocks: [
           "Our angel wing necklaces come on a 16, 18 or 20 inch chain. Eighteen inches is the safest choice for a gift: on most people it rests on the collarbone and works with most necklines. Choose 16 for a closer fit, or 20 to wear it over a sweater or layer it under a shorter chain.",
-          `The collection starts at ${fromPrice(angelWings)}, and each piece is made to order in 2 to 8 weeks. For a fixed date, order early.`,
+          `The collection starts at ${fromPrice(angelWings)}, and each piece is made to order in 2 to 4 weeks. For a fixed date, order early.`,
         ],
       },
     ],
