@@ -168,20 +168,21 @@ export async function setReviewStatus(id: string, status: ReviewStatus): Promise
   return rows.length > 0;
 }
 
-// Fix the reviewer's name or email. The rating, words and date stay as the customer sent them.
-export async function setReviewer(id: string, name: string, email: string | null): Promise<boolean> {
+// Correct the reviewer's name, email or date (no `ts` = keep the date). The rating and words stay as the customer sent them.
+export async function setReviewer(id: string, name: string, email: string | null, ts: string | null): Promise<boolean> {
   if (localFileMode()) {
     const all = await readFile();
     const r = all.find((x) => x.id === id);
     if (!r) return false;
     r.name = name;
     r.email = email;
+    if (ts) r.ts = ts;
     await writeFile(all);
     return true;
   }
   const sql = await db();
   if (!sql) throw new ReviewsUnavailableError("No database connected");
-  const rows = await sql`UPDATE reviews SET name = ${name}, email = ${email} WHERE id = ${Number(id)} RETURNING id`;
+  const rows = await sql`UPDATE reviews SET name = ${name}, email = ${email}, ts = COALESCE(${ts}::timestamptz, ts) WHERE id = ${Number(id)} RETURNING id`;
   return rows.length > 0;
 }
 

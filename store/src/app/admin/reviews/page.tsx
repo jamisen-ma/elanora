@@ -24,6 +24,12 @@ const STATUS_LABEL: Record<ReviewStatus, string> = { pending: "Waiting", approve
 const day = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" });
 const time = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
 
+// An ISO time as the date field wants it: "2026-12-29T16:01", in this computer's time zone.
+const toField = (iso: string) => {
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+};
+
 // Piece, customer, date, status: side by side on a computer, stacked on a phone.
 const COLUMNS = "gap-3 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1.5fr)_6.5rem_5.5rem] sm:gap-5";
 const FIELD = "w-full rounded-md border border-gray-300 px-2.5 py-1.5 text-base text-gray-900 outline-none focus:border-gray-900 sm:text-sm";
@@ -34,7 +40,7 @@ export default function ReviewsAdminPage() {
   const [filter, setFilter] = useState<ReviewStatus | "all">("pending");
   const [busy, setBusy] = useState<string | null>(null);
 
-  const [editing, setEditing] = useState<string | null>(null); // the review whose name and email are being changed
+  const [editing, setEditing] = useState<string | null>(null); // the review whose name, email and date are being changed
 
   const [version, setVersion] = useState(0); // bump to reload
   const reload = () => setVersion((v) => v + 1);
@@ -66,15 +72,18 @@ export default function ReviewsAdminPage() {
     reload();
   }
 
-  async function saveReviewer(e: React.FormEvent<HTMLFormElement>, id: string) {
+  async function saveReviewer(e: React.FormEvent<HTMLFormElement>, { id, ts }: AdminReview) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
+    const date = String(form.get("date"));
+    // Only send the date if it was changed, so saving a name keeps the exact original time.
+    const newTs = date && date !== toField(ts) ? new Date(date).toISOString() : undefined;
     setBusy(id);
     setError("");
     const res = await fetch("/api/admin/reviews", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, name: form.get("name"), email: form.get("email") }),
+      body: JSON.stringify({ id, name: form.get("name"), email: form.get("email"), ts: newTs }),
     }).catch(() => null);
     if (!res?.ok) {
       // Leave the form open so nothing typed is lost.
@@ -147,9 +156,10 @@ export default function ReviewsAdminPage() {
                     </div>
                   </div>
                   {editing === r.id ? (
-                    <form onSubmit={(e) => saveReviewer(e, r.id)} className="space-y-2 text-xs">
+                    <form onSubmit={(e) => saveReviewer(e, r)} className="space-y-2 text-xs">
                       <input name="name" aria-label="Name" placeholder="Name" defaultValue={r.name} required maxLength={60} autoFocus className={FIELD} />
                       <input name="email" type="email" aria-label="Email" placeholder="Email" defaultValue={r.email ?? ""} maxLength={200} className={FIELD} />
+                      <input name="date" type="datetime-local" aria-label="Date" defaultValue={toField(r.ts)} max={toField(new Date().toISOString())} required className={FIELD} />
                       <div className="flex gap-2">
                         <button disabled={busy === r.id} className="rounded-md bg-gray-900 px-3 py-1.5 font-medium text-white hover:bg-gray-700 disabled:opacity-50">
                           Save
@@ -169,7 +179,7 @@ export default function ReviewsAdminPage() {
                       )}
                       <button
                         onClick={() => setEditing(r.id)}
-                        aria-label={`Edit name and email for ${r.name}`}
+                        aria-label={`Edit name, email and date for ${r.name}`}
                         className="mt-1 font-medium text-gray-900 hover:underline"
                       >
                         Edit
