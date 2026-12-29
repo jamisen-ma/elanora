@@ -142,6 +142,9 @@ function ReviewDialog({
   onSent: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  // Highlighting text and letting go outside the box also fires a click on the backdrop, so only
+  // close when the press started there too.
+  const pressedBackdrop = useRef(false);
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
@@ -193,7 +196,10 @@ function ReviewDialog({
     <dialog
       ref={dialog}
       onClose={onClose}
-      onClick={(e) => e.target === dialog.current && onClose()}
+      onPointerDown={(e) => {
+        pressedBackdrop.current = e.target === dialog.current;
+      }}
+      onClick={(e) => e.target === dialog.current && pressedBackdrop.current && onClose()}
       aria-labelledby="review-heading"
       className="m-auto max-h-[92dvh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto bg-[#faf9f7] p-0 text-left text-[#1d1d1f] backdrop:bg-black/40"
     >
