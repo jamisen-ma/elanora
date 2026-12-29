@@ -6,7 +6,7 @@ import { useMetal } from "./MetalContext";
 import ShapeIcon from "./ShapeIcon";
 
 // Shape selector for pieces made as the same design in several stone shapes. Each tile
-// is a link to that shape's own product page; the chosen metal carries over (?metal=).
+// is a link to that shape's own product page; the chosen metal and stone carry over (?metal=, ?stone=).
 
 export interface ShapeOption {
   shape: string;
@@ -15,7 +15,8 @@ export interface ShapeOption {
 
 export default function ShapeSelector({ current, options }: { current: string; options: ShapeOption[] }) {
   const [open, setOpen] = useState(true);
-  const { metal } = useMetal();
+  const { metal, stone } = useMetal();
+  const query = new URLSearchParams({ ...(metal && { metal }), ...(stone && { stone }) }).toString();
 
   return (
     <div className="border-b border-[#1d1d1f]/15 py-3">
@@ -42,7 +43,7 @@ export default function ShapeSelector({ current, options }: { current: string; o
             return (
               <li key={o.shape}>
                 <Link
-                  href={metal ? `${o.href}?metal=${encodeURIComponent(metal)}` : o.href}
+                  href={query ? `${o.href}?${query}` : o.href}
                   scroll={false}
                   aria-current={selected ? "page" : undefined}
                   aria-label={`${o.shape} diamond`}

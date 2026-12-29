@@ -22,3 +22,18 @@ export function StoneList({ item, field }: { item: CatalogItem; field: "details"
     </ul>
   );
 }
+
+/** The small line under the product name. It follows the chosen stone, so a moissanite price is never shown under "lab-grown diamond" (user, 2026-12-23). */
+export function StoneEyebrow({ item, shapeLabel }: { item: CatalogItem; shapeLabel?: string }) {
+  const { stone } = useMetal();
+  const { stoneGroup, type } = withStone(item, stone);
+  const word = stoneGroup === "Diamond" ? "lab-grown diamond" : stoneGroup.toLowerCase();
+  if (shapeLabel) return <>{`${shapeLabel} ${word}`}</>;
+  return <>{stoneGroup === "Diamond" || stoneGroup === "Moissanite" ? word : type}</>;
+}
+
+/** The product name for the chosen stone: "… Lab-Grown Diamond Ring" becomes "… Moissanite Ring" where the option has its own name. */
+export function StoneName({ item }: { item: CatalogItem }) {
+  const { stone } = useMetal();
+  return <>{withStone(item, stone).name}</>;
+}

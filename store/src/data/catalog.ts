@@ -428,6 +428,14 @@ const OVAL_HAND_ENGRAVED_SET_PRICES_9K = nineKaratCaratPrices(799);
 const OVAL_HAND_ENGRAVED_RING_PRICES_9K = listCaratPrices(OVAL_HAND_ENGRAVED_SET_PRICES_9K); // 9K 1 ct $919
 // The Isabelle ring: 9K 1 ct sells at exactly $849 after the fixed $380 off (user, 2026-12-16: $150 down from $999).
 const MARQUISE_HAND_ENGRAVED_RING_PRICES_9K = nineKaratCaratPrices(849 + THREE_STONE_RING_SALE_USD_OFF);
+// PRODUCT 148, the Marquise Pavé (user, 2026-12-24): final prices, nothing taken off. 1 ct is $769 in 9K, $859 in 14K and
+// $979 in 18K (its own metal steps, not the ring rule's), +$150 per extra carat, so $75 per 0.5 ct step.
+// White gold (user, 2026-12-24) at the same prices as yellow; its main shot is the yellow one recoloured.
+const MARQUISE_PAVE_RING_PRICES_9K: Record<string, Record<string, number>> = Object.fromEntries(
+  Object.entries({ "9k": 769, "14k": 859, "18k": 979 }).flatMap(([k, base]) =>
+    ["Yellow", "White"].map((tone) => [`${k} ${tone} Gold`, Object.fromEntries(CARATS.map((c, i) => [c, base + 75 * i]))]),
+  ),
+);
 const YELLOW_GOLD_9K_METALS = ["9k Yellow Gold", "14k Yellow Gold", "18k Yellow Gold"];
 
 // PRODUCT 103, the Rosalind (user, 2026-12-14): sale prices from $1,299 (9K, 1 ct) at 30% off; 14K is $200
@@ -598,6 +606,113 @@ const OVAL_MOISSANITE_OPTION: StoneOption = {
     ],
     materials: ["925 sterling silver, 18K yellow or white gold plated", "Lab-grown moissanite"],
   },
+};
+
+const MARQUISE_PAVE_IMAGES = (suffix: "-v2" | "-white-gold"): GalleryImage[] => [
+  { src: `/images/catalog/marquise-pave-diamond-ring/01-sku${suffix}.webp`, kind: "detail" },
+  // the user's own on-hand photo (2026-12-24), cleaned up and cropped to 4:5; shown for both stones and every metal (skuOnBody)
+  { src: "/images/catalog/marquise-pave-diamond-ring/05-on-hand.webp", kind: "on-body" },
+];
+// Moissanite option on the Marquise Pavé ring, PRODUCT 148 (user, 2026-12-24): final prices $79 / $89 / $99 / $109 for 1 / 2 / 3 / 5 ct. Metal and ring sizes
+// follow the oval solitaire's moissanite option, in yellow or white; moissanite side stones (all confirmed by the user, 2026-12-24).
+const MARQUISE_PAVE_MOISSANITE_PRICES: Record<string, number> = { "1ct": 79, "2ct": 89, "3ct": 99, "5ct": 109 };
+const MARQUISE_PAVE_MOISSANITE_OPTION: StoneOption = {
+  name: "Moissanite",
+  overrides: {
+    name: "Marquise Pavé Moissanite Ring",
+    price: MARQUISE_PAVE_MOISSANITE_PRICES["1ct"], // lowest option
+    stone: "A marquise-cut moissanite set north-south in six fine claws, a claw at each point and two along each side, on a very slim band pavé-set with tiny round moissanite, in 925 sterling silver plated in 18K yellow or white gold. Lab-grown moissanite, from 1 ct to 5 ct.",
+    stoneGroup: "Moissanite",
+    metals: ["18k Yellow Gold over Sterling Silver", "18k White Gold over Sterling Silver"],
+    defaultMetal: "18k Yellow Gold over Sterling Silver",
+    sizes: MOISSANITE_SOLITAIRE_SIZES,
+    carats: Object.keys(MARQUISE_PAVE_MOISSANITE_PRICES),
+    caratPrices: MARQUISE_PAVE_MOISSANITE_PRICES,
+    metalCaratPrices: undefined, // the diamond ring's metal + carat prices do not apply
+    gradeStepUsd: undefined,
+    metalImages: {
+      "18k Yellow Gold over Sterling Silver": MARQUISE_PAVE_IMAGES("-v2"),
+      "18k White Gold over Sterling Silver": MARQUISE_PAVE_IMAGES("-white-gold"),
+    },
+    details: [
+      "Material: 925 sterling silver, plated in 18K yellow gold or 18K white gold",
+      "Marquise-cut lab-grown moissanite, set north-south in six fine claws",
+      "Slim band pavé-set with tiny round lab-grown moissanite",
+      "Center stone size: 1 ct, 2 ct, 3 ct or 5 ct",
+      "Open basket, no halo",
+      "Ring sizes: US 5 to 9",
+    ],
+    materials: ["925 sterling silver, 18K yellow or white gold plated", "Lab-grown moissanite"],
+  },
+};
+
+// The Marquise Pavé ring's other shapes (user, 2026-12-28): the same slim pavé band, prices, metals and moissanite
+// option as PRODUCT 148, switched with the Shape selector (shapeGroup). Main shot only until each has an on-hand photo.
+// The oval is "Slim Pavé" because the Oval Pavé ring (PRODUCT 04) is another design.
+const PAVE_SHAPES: { shape: string; slug: string; title: string; cut: string; claws: string }[] = [
+  { shape: "Princess", slug: "princess-pave-diamond-ring", title: "Princess Pavé", cut: "princess-cut", claws: "four fine claws, one at each corner" },
+  { shape: "Oval", slug: "oval-slim-pave-diamond-ring", title: "Oval Slim Pavé", cut: "oval-cut", claws: "four fine claws" },
+  { shape: "Radiant", slug: "radiant-pave-diamond-ring", title: "Radiant Pavé", cut: "radiant-cut", claws: "four fine claws, one at each corner" },
+  { shape: "Emerald", slug: "emerald-pave-diamond-ring", title: "Emerald Pavé", cut: "emerald-cut", claws: "four fine claws, one at each corner" },
+  { shape: "Pear", slug: "pear-pave-diamond-ring", title: "Pear Pavé", cut: "pear-shaped", claws: "five fine claws, one at the point" },
+];
+const article = (word: string) => (/^[aeiou]/i.test(word) ? "An" : "A");
+const paveShapeRing = ({ shape, slug, title, cut, claws }: (typeof PAVE_SHAPES)[number], i: number): CatalogItem => {
+  const shot = (tone: "" | "-white-gold"): GalleryImage[] => [{ src: `/images/catalog/${slug}/01-sku${tone}.webp`, kind: "detail" }];
+  const cutCap = cut[0].toUpperCase() + cut.slice(1);
+  return {
+    slug,
+    name: `${title} Diamond Ring`,
+    price: MARQUISE_PAVE_RING_PRICES_9K["9k Yellow Gold"]["1ct"],
+    type: "Rings",
+    ringStyle: "Pavé",
+    band: "Plain Band",
+    collections: ["engagement-bridal"],
+    shapeGroup: "slim-pave-diamond-ring",
+    shape,
+    stone: `${article(cut)} ${cut} lab-grown diamond in ${claws}, on a very slim band pavé-set with tiny round lab-grown diamonds. Lab-grown diamond, from 1 ct.`,
+    stoneGroup: "Diamond",
+    metals: Object.keys(MARQUISE_PAVE_RING_PRICES_9K),
+    metalCaratPrices: MARQUISE_PAVE_RING_PRICES_9K,
+    stoneOptions: [
+      { name: "Lab-Grown Diamond", overrides: {} },
+      {
+        name: "Moissanite",
+        overrides: {
+          ...MARQUISE_PAVE_MOISSANITE_OPTION.overrides,
+          name: `${title} Moissanite Ring`,
+          stone: `${article(cut)} ${cut} moissanite in ${claws}, on a very slim band pavé-set with tiny round moissanite, in 925 sterling silver plated in 18K yellow or white gold. Lab-grown moissanite, from 1 ct to 5 ct.`,
+          metalImages: {
+            "18k Yellow Gold over Sterling Silver": shot(""),
+            "18k White Gold over Sterling Silver": shot("-white-gold"),
+          },
+          details: [
+            "Material: 925 sterling silver, plated in 18K yellow gold or 18K white gold",
+            `${cutCap} lab-grown moissanite in ${claws}`,
+            "Slim band pavé-set with tiny round lab-grown moissanite",
+            "Center stone size: 1 ct, 2 ct, 3 ct or 5 ct",
+            "Open basket, no halo",
+            "Ring sizes: US 5 to 9",
+          ],
+        },
+      },
+    ],
+    gradeStepUsd: 50,
+    defaultMetal: "9k Yellow Gold",
+    sizes: RING_SIZES,
+    carats: CARATS,
+    images: [{ src: `/images/catalog/${slug}/01-sku.webp`, kind: "sku" }, ...shot("")],
+    metalImages: Object.fromEntries(["9k", "14k", "18k"].map((k) => [`${k} White Gold`, shot("-white-gold")])),
+    details: [
+      `${cutCap} lab-grown diamond from 1 ct, in ${claws}`,
+      "Slim band pavé-set with tiny round lab-grown diamonds",
+      "Open basket, no halo",
+      "The price includes the lab-grown center diamond from 1 ct and may vary with the current gold price and ring size.",
+    ],
+    materials: ["9K, 14K or 18K yellow or white gold", "Lab-grown diamonds"],
+    rank: 135.1 + i / 10, // right after the marquise, which is the group's card in the grids (shapeLead)
+    addedRank: -294.9 + i / 100,
+  };
 };
 
 // Halo pendants (sold without a chain): the centre diamond is chosen by carat. 0.5 ct is the
@@ -4957,6 +5072,46 @@ const catalogItems: CatalogItem[] = [
     rank: 134,
     addedRank: -296,
   },
+  {
+    // PRODUCT 148 — marquise pavé solitaire (user's photo of a real ring on a finger, 2026-12-17): a marquise
+    // set north-south in six fine claws on a very slim band pavé-set with tiny round diamonds. Yellow or white gold;
+    // SKU shot (also first in the gallery) and one on-hand photo; 01-sku-v2 has the middle
+    // pair of claws removed, six in all (user, 2026-12-24). Final prices from the user: MARQUISE_PAVE_RING_PRICES_9K.
+    slug: "marquise-pave-diamond-ring",
+    name: "Marquise Pavé Diamond Ring",
+    price: MARQUISE_PAVE_RING_PRICES_9K["9k Yellow Gold"]["1ct"], // lowest option
+    type: "Rings",
+    ringStyle: "Pavé",
+    band: "Plain Band",
+    collections: ["engagement-bridal"],
+    shapeGroup: "slim-pave-diamond-ring",
+    shape: "Marquise",
+    shapeLead: true, // the one card in the grids; the other shapes are PAVE_SHAPES
+    stone: "A marquise-cut lab-grown diamond set north-south in six fine claws, a claw at each point and two along each side, on a very slim band pavé-set with tiny round lab-grown diamonds. Lab-grown diamond, from 1 ct.",
+    stoneGroup: "Diamond",
+    metals: Object.keys(MARQUISE_PAVE_RING_PRICES_9K),
+    metalCaratPrices: MARQUISE_PAVE_RING_PRICES_9K,
+    stoneOptions: [{ name: "Lab-Grown Diamond", overrides: {} }, MARQUISE_PAVE_MOISSANITE_OPTION],
+    gradeStepUsd: 50,
+    defaultMetal: "9k Yellow Gold",
+    sizes: RING_SIZES,
+    carats: CARATS,
+    images: [
+      { src: "/images/catalog/marquise-pave-diamond-ring/01-sku-v2.webp", kind: "sku" },
+      ...MARQUISE_PAVE_IMAGES("-v2"),
+    ],
+    metalImages: Object.fromEntries(["9k", "14k", "18k"].map((k) => [`${k} White Gold`, MARQUISE_PAVE_IMAGES("-white-gold")])),
+    details: [
+      "Marquise-cut lab-grown diamond from 1 ct, set north-south in six fine claws",
+      "Slim band pavé-set with tiny round lab-grown diamonds",
+      "Open basket, no halo",
+      "The price includes the lab-grown center diamond from 1 ct and may vary with the current gold price and ring size.",
+    ],
+    materials: ["9K, 14K or 18K yellow or white gold", "Lab-grown diamonds"],
+    rank: 135,
+    addedRank: -295,
+  },
+  ...PAVE_SHAPES.map(paveShapeRing),
   {
     // PRODUCT 136 — snowflake moissanite pendant (user, 2026-12-21): a 1 ct round D-colour moissanite in four claws at the
     // centre of a six-point snowflake with leaf-shaped arms and small round accent stones, on a fine cable chain.

@@ -147,4 +147,10 @@ export const productCodes: Record<string, string> = {
   "sixteen-stone-x-diamond-eternity-band": "EL-RG-RD-134",
   "rainbow-sapphire-marquise-band": "EL-RG-MQ-135", // marquise sapphires (renamed from the oval slug 2026-12-16)
   "snowflake-moissanite-pendant-necklace": "EL-NK-RD-136", // moissanite, 925 sterling silver (2026-12-21)
+  "marquise-pave-diamond-ring": "EL-RG-MQ-148",
+  "princess-pave-diamond-ring": "EL-RG-PR-143", // a shape of the Marquise Pavé ring
+  "oval-slim-pave-diamond-ring": "EL-RG-OV-144", // a shape of the Marquise Pavé ring
+  "radiant-pave-diamond-ring": "EL-RG-RA-145", // a shape of the Marquise Pavé ring
+  "emerald-pave-diamond-ring": "EL-RG-EM-146", // a shape of the Marquise Pavé ring
+  "pear-pave-diamond-ring": "EL-RG-PE-147", // a shape of the Marquise Pavé ring
 };

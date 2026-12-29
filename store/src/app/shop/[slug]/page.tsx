@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Cormorant_Garamond } from "next/font/google";
-import { catalog, formatUSD, getCatalogItem, lowestSetPrice, priceOnRequest, productHref, shapeVariants, productionRange } from "@/data/catalog";
+import { catalog, formatUSD, getCatalogItem, lowestSetPrice, priceOnRequest, productHref, shapeVariants, productionRange, withStone } from "@/data/catalog";
 import { STACKS_HREF, getStack, stackFor, stackProduct, stackRings } from "@/data/stacks";
 import StackSet from "@/components/stacks/StackSet";
 import ProductGallery from "@/components/shop/ProductGallery";
@@ -11,7 +11,7 @@ import PayOverTime from "@/components/shop/PayOverTime";
 import RatingSummary from "@/components/shop/RatingSummary";
 import ProductReviews from "@/components/shop/ProductReviews";
 import { MetalProvider } from "@/components/shop/MetalContext";
-import { StoneLine, StoneList } from "@/components/shop/StoneAware";
+import { StoneEyebrow, StoneLine, StoneList, StoneName } from "@/components/shop/StoneAware";
 import { PAGE_BG } from "@/components/shop/ProductFrame";
 import { productSerif } from "@/lib/fonts";
 import { settingForSlug } from "@/data/ringDesign";
@@ -121,11 +121,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   // On design pieces the shape tag is an accent (the angel wings' pear drop, the snowflakes' round stones):
   // there the eyebrow and breadcrumb say the stone alone, so they don't read as "pear necklaces" (user, 2026-12-14).
   // The shape tag still drives the Diamond Shape filter.
-  const stoneWord = item.stoneGroup === "Diamond" ? "lab-grown diamond" : item.stoneGroup.toLowerCase();
   const shapeLabel = item.shape && new RegExp(`\\b${item.shape}\\b`, "i").test(item.name) ? item.shape : undefined;
-  const eyebrow = shapeLabel
-    ? `${shapeLabel} ${stoneWord}`
-    : item.stoneGroup === "Diamond" || item.stoneGroup === "Moissanite" ? stoneWord : item.type;
   const shapes = shapeVariants(item).map((v) => ({ shape: v.shape!, href: productHref(v) }));
   const stack = stackFor(item); // rings sold as part of a ring stack link to its set product (data/stacks.ts)
   const setStack = item.stack ? getStack(item.stack) : undefined; // the set product itself: StackSet in place of the options
@@ -136,7 +132,16 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd(item, categoryHref[item.type] ?? "/shop")) }}
       />
-      <MetalProvider initial={item.defaultMetal ?? item.metals[0] ?? ""} options={item.metals}>
+      <MetalProvider
+        initial={item.defaultMetal ?? item.metals[0] ?? ""}
+        options={item.metals}
+        stoneMetals={Object.fromEntries(
+          (item.stoneOptions ?? []).map((o) => {
+            const v = withStone(item, o.name);
+            return [o.name, [...new Set([v.defaultMetal ?? "", ...v.metals])].filter(Boolean)];
+          }),
+        )}
+      >
       <div className="grid grid-cols-1 gap-10 px-5 pb-28 pt-5 sm:px-8 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] lg:gap-16 lg:px-0 lg:pb-24 lg:pt-5 lg:pl-4">
         {/* Gallery: two panels side by side on desktop, one on mobile. On desktop it sticks below the header
             (sticky header is 4rem tall) while the details column scrolls, so the photos stay in view (user, 2026-12-15). */}
@@ -164,12 +169,12 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           <h1
             className={`${productSerif.className} mt-4 text-balance text-[1.9rem] font-normal leading-[1.1] tracking-[-0.015em] sm:text-[2.1rem] lg:text-[clamp(1.8rem,2.2vw,2.5rem)]`}
           >
-            {item.name}
+            <StoneName item={item} />
             {/* Pieces sold without a chain say so in the product page title only. */}
             {item.chainAddOn && " (Pendant Only)"}
           </h1>
           <p className="mt-2 text-[13px] uppercase leading-relaxed tracking-[0.2em] text-[#8a7358]">
-            {eyebrow}
+            <StoneEyebrow item={item} shapeLabel={shapeLabel} />
           </p>
           <RatingSummary slug={item.slug} className="mt-2" />
 
