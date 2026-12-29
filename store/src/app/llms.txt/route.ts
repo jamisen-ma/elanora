@@ -3,7 +3,7 @@ import { GUIDES, guideHref } from "@/data/guides";
 import { SERIES } from "@/data/series";
 import { SALE_POLICY } from "@/data/customOrderPolicy";
 import { productPriceRange } from "@/lib/productSeo";
-import { CONTACT_EMAIL, INSTAGRAM_URL, SITE_NAME, STANDARD_SHIPPING_USD, TIKTOK_URL, absoluteUrl } from "@/lib/site";
+import { CONTACT_EMAIL, SITE_NAME, STANDARD_SHIPPING_USD, TIKTOK_URL, absoluteUrl } from "@/lib/site";
 
 // /llms.txt (llmstxt.org): a plain-text summary of the store for AI assistants (ChatGPT, Claude,
 // Gemini, Perplexity, Meta AI) — who we are, what we sell, policies and every product with its
@@ -56,7 +56,6 @@ export function GET() {
 - Returns: ${SALE_POLICY.noReturns}
 - Custom jewelry: customers can request a custom design or design their own engagement ring and receive a quote.
 - Contact: ${CONTACT_EMAIL}
-- Instagram: ${INSTAGRAM_URL}
 - TikTok: ${TIKTOK_URL}
 
 ## Shop

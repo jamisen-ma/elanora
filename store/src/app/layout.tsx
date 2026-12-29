@@ -10,7 +10,6 @@ import SiteChrome from "@/components/SiteChrome";
 import CustomAnalytics from "@/components/Analytics";
 import {
   CONTACT_EMAIL,
-  INSTAGRAM_URL,
   SHARE_IMAGE,
   SHIP_COUNTRIES,
   SITE_DESCRIPTION,
@@ -82,7 +81,7 @@ const siteJsonLd = {
       logo: `${SITE_URL}/icon.png`,
       description: SITE_DESCRIPTION,
       email: CONTACT_EMAIL,
-      sameAs: [INSTAGRAM_URL, TIKTOK_URL],
+      sameAs: [TIKTOK_URL],
       contactPoint: {
         "@type": "ContactPoint",
         contactType: "customer service",
